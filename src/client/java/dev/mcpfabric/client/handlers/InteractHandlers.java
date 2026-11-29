@@ -17,6 +17,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -25,6 +26,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -243,25 +245,37 @@ public final class InteractHandlers {
 			return o;
 		});
 
-		router.register("interact.useItem", ctx -> ClientMc.call(() -> {
-			requireControl();
-			MultiPlayerGameMode gm = ClientMc.gameMode();
-			LocalPlayer p = ClientMc.player();
-			HitResult crosshair = ClientMc.mc().hitResult;
-			// Like a vanilla right-click: the entity or block under the crosshair first, the item on its own last.
-			if (crosshair instanceof EntityHitResult entityHit && ClientMc.canReachEntity(p, entityHit.getEntity(), 0.0)) {
-				InteractionResult result = interact(gm, p, entityHit.getEntity(), entityHit);
-				if (result.consumesAction()) return useResult("entity", result);
-			} else if (crosshair instanceof BlockHitResult blockHit && crosshair.getType() == HitResult.Type.BLOCK) {
-				InteractionResult result = gm.useItemOn(p, InteractionHand.MAIN_HAND, blockHit);
-				if (result.consumesAction()) {
-					swingUse(p);
-					return useResult("block", result);
+		router.register("interact.useItem", ctx -> {
+			// The client picks what is under the crosshair once per tick, and the server judges the use by
+			// the last rotation it got, which the client sends with the next tick. Right after a look the
+			// crosshair and the server can both still have the old aim, so wait for the new one first,
+			// as a real click does that comes ticks after the mouse moved.
+			AimNow aim = ClientMc.call(() -> {
+				requireControl();
+				LocalPlayer p = ClientMc.player();
+				return new AimNow(ClientMc.level().dimension(), p.getUUID(), p.getYRot(), p.getXRot());
+			});
+			awaitRotation(ServerSide.level(aim.dimension()), aim.player(), aim.yaw(), aim.pitch());
+			return ClientMc.call(() -> {
+				requireControl();
+				MultiPlayerGameMode gm = ClientMc.gameMode();
+				LocalPlayer p = ClientMc.player();
+				HitResult crosshair = ClientMc.mc().hitResult;
+				// Like a vanilla right-click: the entity or block under the crosshair first, the item on its own last.
+				if (crosshair instanceof EntityHitResult entityHit && ClientMc.canReachEntity(p, entityHit.getEntity(), 0.0)) {
+					InteractionResult result = interact(gm, p, entityHit.getEntity(), entityHit);
+					if (result.consumesAction()) return useResult("entity", result);
+				} else if (crosshair instanceof BlockHitResult blockHit && crosshair.getType() == HitResult.Type.BLOCK) {
+					InteractionResult result = gm.useItemOn(p, InteractionHand.MAIN_HAND, blockHit);
+					if (result.consumesAction()) {
+						swingUse(p);
+						return useResult("block", result);
+					}
+					if (InteractionResult.FAIL.equals(result)) return useResult("block", result);
 				}
-				if (InteractionResult.FAIL.equals(result)) return useResult("block", result);
-			}
-			return useResult("air", gm.useItem(p, InteractionHand.MAIN_HAND));
-		}));
+				return useResult("air", gm.useItem(p, InteractionHand.MAIN_HAND));
+			});
+		});
 
 		router.register("interact.attackEntity", ctx -> {
 			String uuid = ctx.getString("uuid");
@@ -302,23 +316,38 @@ public final class InteractHandlers {
 			return o;
 		});
 
-		router.register("interact.useEntity", ctx -> ClientMc.call(() -> {
-			requireControl();
-			MultiPlayerGameMode gm = ClientMc.gameMode();
-			LocalPlayer p = ClientMc.player();
-			Entity e = findEntity(ctx.getString("uuid"));
-			// The server ignores interactions beyond its range: do not send (or report a prediction for) them.
-			if (!ClientMc.canReachEntity(p, e, ENTITY_REACH_BUFFER)) {
-				return outOfReach(new EntityAim(ClientMc.level().dimension(), e.getUUID(), e.getName().getString(), false));
-			}
-			//? if <26.1 {
-			InteractionResult result = gm.interact(p, e, InteractionHand.MAIN_HAND);
-			//?} else
-			/*InteractionResult result = gm.interact(p, e, new net.minecraft.world.phys.EntityHitResult(e), InteractionHand.MAIN_HAND);*/
-			JsonObject o = new JsonObject();
-			o.addProperty("result", String.valueOf(result));
-			return o;
-		}));
+		router.register("interact.useEntity", ctx -> {
+			String uuid = ctx.getString("uuid");
+			// Click it like a player does: look at the middle of the entity, then right-click the spot
+			// the look ray meets. Plugins (NPCs, armor stands) act on that positioned click.
+			UseAim aim = ClientMc.call(() -> {
+				requireControl();
+				LocalPlayer p = ClientMc.player();
+				Entity e = findEntity(uuid);
+				EntityAim target = new EntityAim(ClientMc.level().dimension(), e.getUUID(), e.getName().getString(),
+						ClientMc.canReachEntity(p, e, ENTITY_REACH_BUFFER));
+				// The server ignores interactions beyond its range: do not turn for, send or predict them.
+				if (!target.inReach()) return new UseAim(target, p.getUUID(), 0, 0);
+				float[] look = lookAngles(p.getEyePosition(), e.getBoundingBox().getCenter());
+				turn(p, look[0], look[1]);
+				return new UseAim(target, p.getUUID(), look[0], look[1]);
+			});
+			if (!aim.target().inReach()) return outOfReach(aim.target());
+			// The interact packet carries no rotation; plugins that check what the player looks at
+			// read the last one the server got. Wait for it, as interact.placeAt does.
+			awaitRotation(ServerSide.level(aim.target().dimension()), aim.player(), aim.yaw(), aim.pitch());
+			return ClientMc.call(() -> {
+				requireControl();
+				LocalPlayer p = ClientMc.player();
+				Entity e = findEntity(uuid);
+				// Taken now, not when aiming: the entity may have moved while the rotation was sent.
+				Vec3 hit = lookHit(p, e);
+				InteractionResult result = interact(ClientMc.gameMode(), p, e, new EntityHitResult(e, hit));
+				JsonObject o = new JsonObject();
+				o.addProperty("result", String.valueOf(result));
+				return o;
+			});
+		});
 
 		router.register("interact.stopBreaking", ctx -> ClientMc.call(() -> {
 			BotController.get().stopMining();
@@ -340,6 +369,37 @@ public final class InteractHandlers {
 
 	/** An entity action's target, read on the client thread. */
 	private record EntityAim(ResourceKey<Level> dimension, UUID entity, String name, boolean inReach) {}
+
+	/** The player's rotation when an action arrived, read on the client thread. */
+	private record AimNow(ResourceKey<Level> dimension, UUID player, float yaw, float pitch) {}
+
+	/** A use-entity click: its target and the rotation the player turned to for it. */
+	private record UseAim(EntityAim target, UUID player, float yaw, float pitch) {}
+
+	/** Yaw and pitch that look from {@code eye} at {@code target}, as control.lookAt computes them. */
+	private static float[] lookAngles(Vec3 eye, Vec3 target) {
+		double dx = target.x - eye.x;
+		double dy = target.y - eye.y;
+		double dz = target.z - eye.z;
+		double horiz = Math.sqrt(dx * dx + dz * dz);
+		float yaw = (float) (Mth.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
+		float pitch = (float) (-(Mth.atan2(dy, horiz) * (180.0 / Math.PI)));
+		return new float[] {yaw, Mth.clamp(pitch, -90.0F, 90.0F)};
+	}
+
+	/**
+	 * Where a look at the middle of the entity meets it: the first point of its pick box (bounding box
+	 * grown by the pick radius, as the crosshair uses) on the ray from the eye, or the eye itself when
+	 * it is inside that box, as vanilla's crosshair pick reports it.
+	 */
+	private static Vec3 lookHit(LocalPlayer p, Entity e) {
+		Vec3 eye = p.getEyePosition();
+		AABB box = e.getBoundingBox().inflate(e.getPickRadius());
+		if (box.contains(eye)) return eye;
+		Vec3 center = box.getCenter();
+		// Twice the distance to the centre always reaches through the box.
+		return box.clip(eye, eye.add(center.subtract(eye).scale(2.0))).orElse(center);
+	}
 
 	private static JsonObject outOfReach(EntityAim aim) {
 		JsonObject o = new JsonObject();

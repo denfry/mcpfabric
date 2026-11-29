@@ -19,6 +19,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -59,7 +60,8 @@ import java.util.function.Predicate;
  *       (containers, workstations, beds, portals, spawners) and positions of requested blocks;</li>
  *   <li>{@code perception.blocks} — block ids at given positions, optionally with the best hotbar
  *       tool to mine each one;</li>
- *   <li>{@code perception.entities} — nearby dropped items, hostile and passive mobs, players.</li>
+ *   <li>{@code perception.entities} — nearby dropped items, hostile and passive mobs, players;
+ *       display entities (holograms, labels) when asked for with the kind {@code display}.</li>
  * </ul>
  */
 public final class PerceptionHandlers {
@@ -305,17 +307,23 @@ public final class PerceptionHandlers {
 
 	// --- entities -----------------------------------------------------------------------------
 
+	/** Kinds returned when the caller names none. */
+	private static final Set<String> DEFAULT_KINDS = Set.of("item", "player", "hostile", "passive");
+
 	private static String entityKind(Entity e) {
 		if (e instanceof ItemEntity) return "item";
 		if (e instanceof Player) return "player";
 		if (e instanceof Enemy) return "hostile";
 		if (e instanceof LivingEntity) return "passive";
+		// Text, block and item displays: plugin holograms and labels. Only when asked for, since a
+		// hub can have dozens of them and they would push mobs out of the 64 entities returned.
+		if (e instanceof Display) return "display";
 		return "other";
 	}
 
 	private static JsonObject entities(ClientLevel level, LocalPlayer player, double radius, Set<String> kinds) {
 		List<Entity> list = level.getEntities(player, player.getBoundingBox().inflate(radius), e -> e.isAlive()
-				&& (kinds.isEmpty() ? !entityKind(e).equals("other") : kinds.contains(entityKind(e))));
+				&& (kinds.isEmpty() ? DEFAULT_KINDS.contains(entityKind(e)) : kinds.contains(entityKind(e))));
 		list.sort(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
 		JsonArray out = new JsonArray();
 		for (Entity e : list) {

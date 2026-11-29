@@ -82,7 +82,7 @@ export interface BlockProbe extends Pos {
 export interface NearbyEntity extends Pos {
   uuid: string;
   type: string;
-  kind: "item" | "player" | "hostile" | "passive" | "other";
+  kind: "item" | "player" | "hostile" | "passive" | "display" | "other";
   distance: number;
   health?: number;
   item?: { id: string; count: number };
@@ -183,7 +183,7 @@ export class Body {
     return r.blocks;
   }
 
-  /** Entities around the player, nearest first; `kinds` filters (item, hostile, passive, player). */
+  /** Entities around the player, nearest first; `kinds` filters (item, hostile, passive, player; display and other only when named). */
   async entities(radius: number, kinds: NearbyEntity["kind"][] = []): Promise<NearbyEntity[]> {
     const r = await this.bridge.call<{ entities: NearbyEntity[] }>("perception.entities", { radius, kinds });
     return r.entities;
