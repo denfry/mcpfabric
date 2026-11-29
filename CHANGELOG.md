@@ -10,6 +10,10 @@ All notable changes to this project are documented here. The format is based on
 - `stop_using_item` lets go of the item like releasing the use key, so a drawn bow looses its arrow;
   it used to cancel the use and discard the draw. It now needs player control and is refused while
   the AI is paused, like `start_using_item`. Fabric and NeoForge.
+- `use_entity` turns the player to the middle of the entity, waits until the server has that
+  rotation, and sends the click with the spot it lands on, as a right-click does. Plugin NPCs and
+  armor stands that act on a positioned click now react; before it sent a click without a position.
+  Fabric and NeoForge.
 
 ## [1.0.1] - 2026-11-27
 

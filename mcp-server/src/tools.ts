@@ -565,7 +565,7 @@ export const TOOLS: ToolDef[] = [
     name: "use_entity",
     method: "interact.useEntity",
     title: "Interact with entity",
-    description: "Client-only. Right-click/interact with an entity by UUID (e.g. trade with a villager, mount a horse). Out of reach, nothing is sent (result OUT_OF_REACH); otherwise 'result' is the client's prediction.",
+    description: "Client-only. Right-click/interact with an entity by UUID (e.g. trade with a villager, mount a horse, open a plugin NPC's menu). Like a player, it turns to look at the middle of the entity and clicks the spot it looks at. Out of reach, nothing is sent (result OUT_OF_REACH); otherwise 'result' is the client's prediction. Plugin NPCs often have a separate name-tag armor stand or text display above them: use the UUID of the NPC itself.",
     inputSchema: { uuid: z.string() },
     annotations: WRITE,
     untrusted: true,
