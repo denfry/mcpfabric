@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+- `stop_using_item` lets go of the item like releasing the use key, so a drawn bow looses its arrow;
+  it used to cancel the use and discard the draw. It now needs player control and is refused while
+  the AI is paused, like `start_using_item`. Fabric and NeoForge.
+
 ## [1.0.1] - 2026-11-27
 
 Fabric and NeoForge.

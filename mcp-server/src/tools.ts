@@ -508,7 +508,7 @@ export const TOOLS: ToolDef[] = [
     name: "stop_using_item",
     method: "control.stopUsing",
     title: "Stop using held item",
-    description: "Client-only. Release the right-click use action.",
+    description: "Client-only. Let go of the right-click use action like releasing the use key: a drawn bow looses its arrow, a fully charged crossbow is loaded, eating stops. Answers 'not using an item' when nothing was in use.",
     inputSchema: {},
     annotations: STEER,
   },

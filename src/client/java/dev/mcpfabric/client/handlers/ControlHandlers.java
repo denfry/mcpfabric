@@ -72,9 +72,16 @@ public final class ControlHandlers {
 		}));
 
 		router.register("control.stopUsing", ctx -> ClientMc.call(() -> {
+			// Gated: releasing fires a drawn bow or crossbow charge, and while the AI is paused the
+			// use key and the item in use are the player's (pausing already let go of them).
+			Gates.playerControl();
 			ClientMc.mc().options.keyUse.setDown(false);
-			ClientMc.player().stopUsingItem();
-			return Json.ok("stopped using");
+			LocalPlayer p = ClientMc.player();
+			if (!p.isUsingItem()) return Json.ok("not using an item");
+			// Let go like the use key does: the game mode finishes the use and tells the server, so a
+			// bow looses its arrow. stopUsingItem() would cancel the use and discard the draw.
+			ClientMc.gameMode().releaseUsingItem(p);
+			return Json.ok("released");
 		}));
 	}
 
