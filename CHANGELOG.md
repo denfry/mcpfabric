@@ -17,6 +17,10 @@ All notable changes to this project are documented here. The format is based on
 - `use_item` right after a look (`look_at`, `look`) acts on the new aim: it waits until the server
   has the player's rotation, so the target it reports (entity, block or air) and what the server
   does agree. A call on a remote server takes about 0.1 s longer. Fabric and NeoForge.
+- `perception.entities` reports text, block and item display entities (plugin holograms and labels)
+  as kind `display` instead of `other`. Like `other`, they are listed only when asked for
+  (`kinds: ["display"]`), so a hub full of holograms does not push mobs out of the 64 entities
+  returned. Fabric and NeoForge.
 
 ## [1.0.1] - 2026-11-27
 
