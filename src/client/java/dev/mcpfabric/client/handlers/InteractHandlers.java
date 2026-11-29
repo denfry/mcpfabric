@@ -245,25 +245,37 @@ public final class InteractHandlers {
 			return o;
 		});
 
-		router.register("interact.useItem", ctx -> ClientMc.call(() -> {
-			requireControl();
-			MultiPlayerGameMode gm = ClientMc.gameMode();
-			LocalPlayer p = ClientMc.player();
-			HitResult crosshair = ClientMc.mc().hitResult;
-			// Like a vanilla right-click: the entity or block under the crosshair first, the item on its own last.
-			if (crosshair instanceof EntityHitResult entityHit && ClientMc.canReachEntity(p, entityHit.getEntity(), 0.0)) {
-				InteractionResult result = interact(gm, p, entityHit.getEntity(), entityHit);
-				if (result.consumesAction()) return useResult("entity", result);
-			} else if (crosshair instanceof BlockHitResult blockHit && crosshair.getType() == HitResult.Type.BLOCK) {
-				InteractionResult result = gm.useItemOn(p, InteractionHand.MAIN_HAND, blockHit);
-				if (result.consumesAction()) {
-					swingUse(p);
-					return useResult("block", result);
+		router.register("interact.useItem", ctx -> {
+			// The client picks what is under the crosshair once per tick, and the server judges the use by
+			// the last rotation it got, which the client sends with the next tick. Right after a look the
+			// crosshair and the server can both still have the old aim, so wait for the new one first,
+			// as a real click does that comes ticks after the mouse moved.
+			AimNow aim = ClientMc.call(() -> {
+				requireControl();
+				LocalPlayer p = ClientMc.player();
+				return new AimNow(ClientMc.level().dimension(), p.getUUID(), p.getYRot(), p.getXRot());
+			});
+			awaitRotation(ServerSide.level(aim.dimension()), aim.player(), aim.yaw(), aim.pitch());
+			return ClientMc.call(() -> {
+				requireControl();
+				MultiPlayerGameMode gm = ClientMc.gameMode();
+				LocalPlayer p = ClientMc.player();
+				HitResult crosshair = ClientMc.mc().hitResult;
+				// Like a vanilla right-click: the entity or block under the crosshair first, the item on its own last.
+				if (crosshair instanceof EntityHitResult entityHit && ClientMc.canReachEntity(p, entityHit.getEntity(), 0.0)) {
+					InteractionResult result = interact(gm, p, entityHit.getEntity(), entityHit);
+					if (result.consumesAction()) return useResult("entity", result);
+				} else if (crosshair instanceof BlockHitResult blockHit && crosshair.getType() == HitResult.Type.BLOCK) {
+					InteractionResult result = gm.useItemOn(p, InteractionHand.MAIN_HAND, blockHit);
+					if (result.consumesAction()) {
+						swingUse(p);
+						return useResult("block", result);
+					}
+					if (InteractionResult.FAIL.equals(result)) return useResult("block", result);
 				}
-				if (InteractionResult.FAIL.equals(result)) return useResult("block", result);
-			}
-			return useResult("air", gm.useItem(p, InteractionHand.MAIN_HAND));
-		}));
+				return useResult("air", gm.useItem(p, InteractionHand.MAIN_HAND));
+			});
+		});
 
 		router.register("interact.attackEntity", ctx -> {
 			String uuid = ctx.getString("uuid");
@@ -357,6 +369,9 @@ public final class InteractHandlers {
 
 	/** An entity action's target, read on the client thread. */
 	private record EntityAim(ResourceKey<Level> dimension, UUID entity, String name, boolean inReach) {}
+
+	/** The player's rotation when an action arrived, read on the client thread. */
+	private record AimNow(ResourceKey<Level> dimension, UUID player, float yaw, float pitch) {}
 
 	/** A use-entity click: its target and the rotation the player turned to for it. */
 	private record UseAim(EntityAim target, UUID player, float yaw, float pitch) {}

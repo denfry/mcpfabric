@@ -14,6 +14,9 @@ All notable changes to this project are documented here. The format is based on
   rotation, and sends the click with the spot it lands on, as a right-click does. Plugin NPCs and
   armor stands that act on a positioned click now react; before it sent a click without a position.
   Fabric and NeoForge.
+- `use_item` right after a look (`look_at`, `look`) acts on the new aim: it waits until the server
+  has the player's rotation, so the target it reports (entity, block or air) and what the server
+  does agree. A call on a remote server takes about 0.1 s longer. Fabric and NeoForge.
 
 ## [1.0.1] - 2026-11-27
 
