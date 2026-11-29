@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-11-29
+
+Fabric and NeoForge.
+
 ### Fixed
 - `stop_using_item` lets go of the item like releasing the use key, so a drawn bow looses its arrow;
   it used to cancel the use and discard the draw. It now needs player control and is refused while
@@ -17,6 +21,8 @@ All notable changes to this project are documented here. The format is based on
 - `use_item` right after a look (`look_at`, `look`) acts on the new aim: it waits until the server
   has the player's rotation, so the target it reports (entity, block or air) and what the server
   does agree. A call on a remote server takes about 0.1 s longer. Fabric and NeoForge.
+
+### Changed
 - `perception.entities` reports text, block and item display entities (plugin holograms and labels)
   as kind `display` instead of `other`. Like `other`, they are listed only when asked for
   (`kinds: ["display"]`), so a hub full of holograms does not push mobs out of the 64 entities
