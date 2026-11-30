@@ -74,8 +74,9 @@ public final class ControlHandlers {
 		}));
 
 		router.register("control.startUsing", ctx -> {
-			Gates.playerControl();
+			// Gate and press together on the client thread, so a pause cannot slip in between.
 			ClientMc.call(() -> {
+				Gates.playerControl();
 				ClientMc.mc().options.keyUse.setDown(true);
 				return null;
 			});
@@ -86,7 +87,11 @@ public final class ControlHandlers {
 			int held = 0;
 			while (held < START_HELD_POLLS && System.nanoTime() < deadline) {
 				pause(START_POLL_MS);
-				held = ClientMc.call(() -> ClientMc.player().isUsingItem()) ? held + 1 : 0;
+				// Pausing hands the use key and the item in use to the player: stop watching.
+				held = ClientMc.call(() -> {
+					Gates.notPaused();
+					return ClientMc.player().isUsingItem();
+				}) ? held + 1 : 0;
 			}
 			if (held > 0) return Json.ok("using");
 			ClientMc.call(() -> {
