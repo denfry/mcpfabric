@@ -500,7 +500,7 @@ export const TOOLS: ToolDef[] = [
     name: "start_using_item",
     method: "control.startUsing",
     title: "Start using held item",
-    description: "Client-only. Begin using/holding the right-click action of the held item (eat, draw bow, block with shield, etc.).",
+    description: "Client-only. Begin using/holding the right-click action of the held item (eat, draw bow, block with shield, etc.). Waits up to a second for the use to start: answers 'using' once it holds, or ok:false with result NOT_STARTED when the item has no hold action or the server cancelled the use (the use key is then released).",
     inputSchema: {},
     annotations: WRITE,
   },

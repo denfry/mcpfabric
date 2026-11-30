@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+- `start_using_item` waits until the held item is actually in use and answers `ok: false` with
+  `NOT_STARTED` when it is not (no hold action, or the server cancelled the use), releasing the use
+  key; it used to answer `using` as soon as the key was pressed. Fabric and NeoForge.
+
 ## [1.0.2] - 2026-11-29
 
 Fabric and NeoForge.
