@@ -1,13 +1,19 @@
 package dev.mcpfabric.client.handlers;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.mcpfabric.bridge.Json;
+import dev.mcpfabric.bridge.RpcException;
 import dev.mcpfabric.bridge.RpcRouter;
 import dev.mcpfabric.handlers.support.Gates;
 import dev.mcpfabric.client.BotController;
 import dev.mcpfabric.client.ClientMc;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** Movement and look control for the local player. */
 public final class ControlHandlers {
@@ -31,6 +37,71 @@ public final class ControlHandlers {
 			BotController.get().stopAllMovement();
 			return Json.ok("stopped");
 		});
+
+		router.register("control.sequence", ctx -> ClientMc.call(() -> {
+			Gates.playerControl();
+			if (!ctx.has("steps") || !ctx.params().get("steps").isJsonArray()) {
+				throw RpcException.badRequest("Param 'steps' must be an array of steps.");
+			}
+			JsonArray arr = ctx.params().getAsJsonArray("steps");
+			if (arr.isEmpty()) {
+				throw RpcException.badRequest("Param 'steps' must not be empty.");
+			}
+			List<BotController.SeqStep> steps = new ArrayList<>();
+			for (int i = 0; i < arr.size(); i++) {
+				JsonElement e = arr.get(i);
+				if (!e.isJsonObject()) {
+					throw RpcException.badRequest("Param 'steps[" + i + "]' must be an object.");
+				}
+				JsonObject s = e.getAsJsonObject();
+				boolean hasWait = s.has("waitTicks") && !s.get("waitTicks").isJsonNull();
+				boolean hasInput = s.has("input") && !s.get("input").isJsonNull();
+				if (hasWait == hasInput) {
+					throw RpcException.badRequest("Param 'steps[" + i + "]' must have exactly one of 'waitTicks' or 'input'.");
+				}
+				if (hasWait) {
+					JsonElement w = s.get("waitTicks");
+					if (!w.isJsonPrimitive() || !w.getAsJsonPrimitive().isNumber()) {
+						throw RpcException.badRequest("Param 'steps[" + i + "].waitTicks' must be an integer.");
+					}
+					double d = w.getAsDouble();
+					if (d != Math.rint(d) || d < 1 || d > BotController.SEQ_MAX_WAIT_TICKS) {
+						throw RpcException.badRequest("Param 'steps[" + i + "].waitTicks' must be 1.." + BotController.SEQ_MAX_WAIT_TICKS + ".");
+					}
+					steps.add(new BotController.SeqStep(null, null, (int) d));
+					continue;
+				}
+				String input = s.get("input").getAsString();
+				if (!BotController.SEQUENCE_INPUTS.contains(input)) {
+					throw RpcException.badRequest("Param 'steps[" + i + "].input' must be one of " + BotController.SEQUENCE_INPUTS + ".");
+				}
+				boolean tap = s.has("tap") && !s.get("tap").isJsonNull() && s.get("tap").getAsBoolean();
+				boolean hasDown = s.has("down") && !s.get("down").isJsonNull();
+				if (tap == hasDown) {
+					throw RpcException.badRequest("Param 'steps[" + i + "]' must have exactly one of 'down' or 'tap'.");
+				}
+				if (tap) {
+					// A tap is down, two ticks, up: two full input samples, so the game
+					// cannot miss it the way a sub-tick OS-level press is missed.
+					steps.add(new BotController.SeqStep(input, true, 0));
+					steps.add(new BotController.SeqStep(null, null, 2));
+					steps.add(new BotController.SeqStep(input, false, 0));
+				} else {
+					steps.add(new BotController.SeqStep(input, s.get("down").getAsBoolean(), 0));
+				}
+			}
+			if (steps.size() > BotController.SEQ_MAX_STEPS) {
+				throw RpcException.badRequest("Param 'steps' expands to at most " + BotController.SEQ_MAX_STEPS + " steps.");
+			}
+			int timeoutTicks = ctx.optInt("timeoutTicks", 200);
+			if (timeoutTicks < 1 || timeoutTicks > BotController.SEQ_MAX_TIMEOUT_TICKS) {
+				throw RpcException.badRequest("Param 'timeoutTicks' must be 1.." + BotController.SEQ_MAX_TIMEOUT_TICKS + ".");
+			}
+			BotController.get().startSequence(steps, timeoutTicks);
+			return BotController.get().sequenceStatusJson();
+		}));
+
+		router.register("control.sequenceStatus", ctx -> BotController.get().sequenceStatusJson());
 
 		router.register("control.jumpOnce", ctx -> {
 			Gates.playerControl();
@@ -67,6 +138,11 @@ public final class ControlHandlers {
 
 		router.register("control.startUsing", ctx -> ClientMc.call(() -> {
 			Gates.playerControl();
+			// Hold through the tick loop, not a one-shot setDown: the client re-derives key
+			// state from the physical keyboard and drops a lone setDown within ~100 ms when
+			// the window is focused (held-use hunt, Nov 30 2026). BotController re-asserts
+			// the key every tick until stopUsing.
+			BotController.get().startUseHold();
 			ClientMc.mc().options.keyUse.setDown(true);
 			return Json.ok("using");
 		}));
@@ -75,6 +151,7 @@ public final class ControlHandlers {
 			// Gated: releasing fires a drawn bow or crossbow charge, and while the AI is paused the
 			// use key and the item in use are the player's (pausing already let go of them).
 			Gates.playerControl();
+			BotController.get().stopUseHold();
 			ClientMc.mc().options.keyUse.setDown(false);
 			LocalPlayer p = ClientMc.player();
 			if (!p.isUsingItem()) return Json.ok("not using an item");

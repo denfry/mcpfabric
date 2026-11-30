@@ -43,6 +43,11 @@ public final class LocalPlayerHandlers {
 			o.addProperty("sprinting", p.isSprinting());
 			o.addProperty("sneaking", p.isShiftKeyDown());
 			o.addProperty("usingItem", p.isUsingItem());
+			// Client tick + window focus: lets a caller correlate a state change with the
+			// call that caused it, and tell which held-use regime it is in (a held use
+			// behaves differently focused vs unfocused; held-use hunt, Nov 30 2026).
+			o.addProperty("tick", p.tickCount);
+			o.addProperty("windowFocused", ClientMc.mc().isWindowActive());
 			o.addProperty("selectedSlot", selectedSlot(p.getInventory()));
 			//? if <1.21.11 {
 				o.addProperty("dimension", p.level().dimension().location().toString());
