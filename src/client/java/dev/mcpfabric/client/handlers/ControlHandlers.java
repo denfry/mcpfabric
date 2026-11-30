@@ -3,7 +3,9 @@ package dev.mcpfabric.client.handlers;
 import com.google.gson.JsonObject;
 import dev.mcpfabric.bridge.Json;
 import dev.mcpfabric.bridge.RpcRouter;
+import dev.mcpfabric.bridge.RpcException;
 import dev.mcpfabric.handlers.support.Gates;
+import dev.mcpfabric.handlers.support.Takeover;
 import dev.mcpfabric.client.BotController;
 import dev.mcpfabric.client.ClientMc;
 import net.minecraft.client.player.LocalPlayer;
@@ -11,6 +13,12 @@ import net.minecraft.util.Mth;
 
 /** Movement and look control for the local player. */
 public final class ControlHandlers {
+	/** How long start_using_item waits for the use to start and survive the server's answer. */
+	private static final long START_WAIT_MS = 1000;
+	private static final long START_POLL_MS = 50;
+	/** Consecutive polls the use must hold (about four ticks) to count as started. */
+	private static final int START_HELD_POLLS = 4;
+
 	private ControlHandlers() {}
 
 	public static void register(RpcRouter router) {
@@ -65,11 +73,38 @@ public final class ControlHandlers {
 			return look(p);
 		}));
 
-		router.register("control.startUsing", ctx -> ClientMc.call(() -> {
-			Gates.playerControl();
-			ClientMc.mc().options.keyUse.setDown(true);
-			return Json.ok("using");
-		}));
+		router.register("control.startUsing", ctx -> {
+			// Gate and press together on the client thread, so a pause cannot slip in between.
+			ClientMc.call(() -> {
+				Gates.playerControl();
+				ClientMc.mc().options.keyUse.setDown(true);
+				return null;
+			});
+			// Holding the key only asks for the use: the game starts it on a later tick, and the server
+			// (or a plugin on it) can refuse or cancel it, which the client learns a few ticks after.
+			// So report what happened rather than that the key is down.
+			long deadline = System.nanoTime() + START_WAIT_MS * 1_000_000L;
+			int held = 0;
+			while (held < START_HELD_POLLS && System.nanoTime() < deadline) {
+				pause(START_POLL_MS);
+				// Pausing hands the use key and the item in use to the player: stop watching.
+				held = ClientMc.call(() -> {
+					Gates.notPaused();
+					return ClientMc.player().isUsingItem();
+				}) ? held + 1 : 0;
+			}
+			if (held > 0) return Json.ok("using");
+			ClientMc.call(() -> {
+				// Do not leave the key held for nothing; once paused, the key is the player's.
+				if (!Takeover.paused()) ClientMc.mc().options.keyUse.setDown(false);
+				return null;
+			});
+			JsonObject o = new JsonObject();
+			o.addProperty("ok", false);
+			o.addProperty("result", "NOT_STARTED");
+			o.addProperty("note", "The held item did not start being used (it has no hold action, or the server cancelled the use); the use key was released.");
+			return o;
+		});
 
 		router.register("control.stopUsing", ctx -> ClientMc.call(() -> {
 			// Gated: releasing fires a drawn bow or crossbow charge, and while the AI is paused the
@@ -83,6 +118,15 @@ public final class ControlHandlers {
 			ClientMc.gameMode().releaseUsingItem(p);
 			return Json.ok("released");
 		}));
+	}
+
+	private static void pause(long ms) throws RpcException {
+		try {
+			Thread.sleep(ms);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new RpcException("interrupted", "Interrupted while waiting for the item use to start.");
+		}
 	}
 
 	private static void applyLook(LocalPlayer p, float yaw, float pitch) {
