@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+Fabric and NeoForge.
+
 ### Added
 - `run_sequence` / `sequence_status` tools for `control.sequence`: a short timed sequence of
   input steps runs in the client tick loop (allowlisted inputs, bounded steps, waits and
@@ -16,6 +20,10 @@ All notable changes to this project are documented here. The format is based on
 - `perception.entities` now reports `total` (how many entities matched) and `truncated` (whether
   the 64-result cap bound the list), so a caller can tell "64 entities exist" from "more exist".
   Fabric and NeoForge.
+
+### Dependencies
+- Gradle wrapper 9.9.3. MCP server: `cross-spawn` 7.1.2 (transitive) and `@types/node` 26.6.11
+  (development only).
 
 ## [1.0.3] - 2026-11-30
 
