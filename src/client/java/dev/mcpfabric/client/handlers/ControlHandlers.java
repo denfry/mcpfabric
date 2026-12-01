@@ -166,6 +166,11 @@ public final class ControlHandlers {
 			// Gate and press together on the client thread, so a pause cannot slip in between.
 			ClientMc.call(() -> {
 				Gates.playerControl();
+				// Hold through the tick loop, not a one-shot setDown: the client re-derives key
+				// state from the physical keyboard and drops a lone setDown within ~100 ms when
+				// the window is focused. BotController re-asserts the key every tick until
+				// stopUsing.
+				BotController.get().startUseHold();
 				ClientMc.mc().options.keyUse.setDown(true);
 				return null;
 			});
@@ -185,7 +190,10 @@ public final class ControlHandlers {
 			if (held > 0) return Json.ok("using");
 			ClientMc.call(() -> {
 				// Do not leave the key held for nothing; once paused, the key is the player's.
-				if (!Takeover.paused()) ClientMc.mc().options.keyUse.setDown(false);
+				if (!Takeover.paused()) {
+					BotController.get().stopUseHold();
+					ClientMc.mc().options.keyUse.setDown(false);
+				}
 				return null;
 			});
 			JsonObject o = new JsonObject();
@@ -199,6 +207,7 @@ public final class ControlHandlers {
 			// Gated: releasing fires a drawn bow or crossbow charge, and while the AI is paused the
 			// use key and the item in use are the player's (pausing already let go of them).
 			Gates.playerControl();
+			BotController.get().stopUseHold();
 			ClientMc.mc().options.keyUse.setDown(false);
 			LocalPlayer p = ClientMc.player();
 			if (!p.isUsingItem()) return Json.ok("not using an item");

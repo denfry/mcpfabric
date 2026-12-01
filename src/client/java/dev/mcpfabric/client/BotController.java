@@ -128,6 +128,9 @@ public final class BotController {
 	 */
 	private long tickCounter;
 
+	/** Use key held by startUsing: re-asserted every tick until stopUsing (see startUseHold). */
+	private boolean useHeld;
+
 	// --- public control surface (called from handlers, on the render thread) ----------------
 
 	public synchronized void setMovement(Boolean f, Boolean b, Boolean l, Boolean r, Boolean jump, Boolean sn, Boolean sp) {
@@ -143,7 +146,17 @@ public final class BotController {
 	public synchronized void stopAllMovement() {
 		fwd = back = left = right = jumpHeld = sneak = sprint = false;
 		jumpOnceTicks = 0;
+		useHeld = false;
 		cancelSequenceInternal(Minecraft.getInstance());
+	}
+
+	/** Holds the use key down (re-asserted every tick) until {@link #stopUseHold}. */
+	public synchronized void startUseHold() {
+		useHeld = true;
+	}
+
+	public synchronized void stopUseHold() {
+		useHeld = false;
 	}
 
 
@@ -272,6 +285,14 @@ public final class BotController {
 		}
 	}
 
+	/**
+	 * The controller's own client tick count (see {@code tickCounter}): monotonic across a
+	 * respawn or dimension change, unlike {@code LocalPlayer.tickCount}.
+	 */
+	public synchronized long tickCount() {
+		return tickCounter;
+	}
+
 	/** Whether the bot forced movement keys down on the last tick (movement or navigation running). */
 	public synchronized boolean drivingKeys() {
 		return drivingKeys;
@@ -342,6 +363,9 @@ public final class BotController {
 	public void onClientTick(Minecraft mc) {
 		LocalPlayer p = mc.player;
 		if (p == null) {
+			// Disconnected (or no world): drop any held use so it cannot stick
+			// across a reconnect.
+			useHeld = false;
 			return;
 		}
 
@@ -355,6 +379,12 @@ public final class BotController {
 				if (mc.gameMode != null) mc.gameMode.stopDestroyBlock();
 				miningPos = null;
 				navMining = false;
+			}
+			if (useHeld) {
+				// Re-assert the use key every tick: the client re-derives key state from the
+				// physical keyboard, so a one-shot setDown is overwritten within ~100 ms when
+				// the window is focused, which read as "held use is cancelled".
+				mc.options.keyUse.setDown(true);
 			}
 			if (seqSteps != null) {
 				tickSequence(mc, p);
