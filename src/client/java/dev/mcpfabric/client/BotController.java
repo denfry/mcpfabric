@@ -191,6 +191,9 @@ public final class BotController {
 	public void onClientTick(Minecraft mc) {
 		LocalPlayer p = mc.player;
 		if (p == null) {
+			// Disconnected (or no world): drop any held use so it cannot stick
+			// across a reconnect.
+			useHeld = false;
 			return;
 		}
 
