@@ -12,6 +12,11 @@ All notable changes to this project are documented here. The format is based on
   timeout), releases anything held on stop and on pause, and reports the actual key
   transitions with tick stamps from a BotController-owned tick counter. Fabric and NeoForge.
 
+### Changed
+- `perception.entities` now reports `total` (how many entities matched) and `truncated` (whether
+  the 64-result cap bound the list), so a caller can tell "64 entities exist" from "more exist".
+  Fabric and NeoForge.
+
 ## [1.0.3] - 2026-11-30
 
 Fabric and NeoForge.

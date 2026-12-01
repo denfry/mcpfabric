@@ -88,6 +88,14 @@ export interface NearbyEntity extends Pos {
   item?: { id: string; count: number };
 }
 
+export interface EntitiesResult {
+  entities: NearbyEntity[];
+  /** How many entities matched before the 64-result cap was applied. */
+  total: number;
+  /** True when `total` exceeds the number of entities returned (the cap bound the result). */
+  truncated: boolean;
+}
+
 export interface NavStatus {
   active: boolean;
   state: string;
@@ -185,7 +193,7 @@ export class Body {
 
   /** Entities around the player, nearest first; `kinds` filters (item, hostile, passive, player; display and other only when named). */
   async entities(radius: number, kinds: NearbyEntity["kind"][] = []): Promise<NearbyEntity[]> {
-    const r = await this.bridge.call<{ entities: NearbyEntity[] }>("perception.entities", { radius, kinds });
+    const r = await this.bridge.call<EntitiesResult>("perception.entities", { radius, kinds });
     return r.entities;
   }
 
