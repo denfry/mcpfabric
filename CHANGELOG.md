@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+- `start_using_item` now holds the use key through the client tick loop instead of a one-shot
+  press the client overwrites when it re-derives key state from the physical keyboard, and
+  `get_self` reports `tick` and `windowFocused` so a caller can tell which held-use regime it
+  is in. Fabric and NeoForge.
+
 ## [1.0.3] - 2026-11-30
 
 Fabric and NeoForge.

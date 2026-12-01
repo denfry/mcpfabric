@@ -89,6 +89,11 @@ public final class BotController {
 	/** Ticks a pillar step may take to get its block placed. */
 	private static final int PILLAR_TICKS = 100;
 
+	// --- held use (control.startUsing) -------------------------------------------------------
+
+	/** Use key held by startUsing: re-asserted every tick until stopUsing (see startUseHold). */
+	private boolean useHeld;
+
 	// --- public control surface (called from handlers, on the render thread) ----------------
 
 	public synchronized void setMovement(Boolean f, Boolean b, Boolean l, Boolean r, Boolean jump, Boolean sn, Boolean sp) {
@@ -104,6 +109,16 @@ public final class BotController {
 	public synchronized void stopAllMovement() {
 		fwd = back = left = right = jumpHeld = sneak = sprint = false;
 		jumpOnceTicks = 0;
+		useHeld = false;
+	}
+
+	/** Holds the use key down (re-asserted every tick) until {@link #stopUseHold}. */
+	public synchronized void startUseHold() {
+		useHeld = true;
+	}
+
+	public synchronized void stopUseHold() {
+		useHeld = false;
 	}
 
 	/** Whether the bot forced movement keys down on the last tick (movement or navigation running). */
@@ -188,6 +203,12 @@ public final class BotController {
 				if (mc.gameMode != null) mc.gameMode.stopDestroyBlock();
 				miningPos = null;
 				navMining = false;
+			}
+			if (useHeld) {
+				// Re-assert the use key every tick: the client re-derives key state from the
+				// physical keyboard, so a one-shot setDown is overwritten within ~100 ms when
+				// the window is focused, which read as "held use is cancelled".
+				mc.options.keyUse.setDown(true);
 			}
 			boolean driving = fwd || back || left || right || jumpHeld || navJump || sneak || sprint || jumpOnceTicks > 0 || path != null;
 			if (driving) {
