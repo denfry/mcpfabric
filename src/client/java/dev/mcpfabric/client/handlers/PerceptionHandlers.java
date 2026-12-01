@@ -347,6 +347,10 @@ public final class PerceptionHandlers {
 		}
 		JsonObject o = new JsonObject();
 		o.add("entities", out);
+		// Say when the 64 cap binds (mirrors the POI scan's `truncated` above): without
+		// this, a caller cannot tell "64 entities exist" from "more exist" in a crowd.
+		o.addProperty("total", list.size());
+		o.addProperty("truncated", list.size() > out.size());
 		return o;
 	}
 
