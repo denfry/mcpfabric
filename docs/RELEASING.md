@@ -61,15 +61,49 @@ Repo → **Settings → Secrets and variables → Actions → New repository sec
 > The release workflow fails closed when `MODRINTH_TOKEN` or `modrinth_id` is missing. It will not
 > create a GitHub-only partial release by accident.
 
+## Version numbers
+
+`mod_version` is `MAJOR.MINOR.PATCH`. The mod and the MCP server always carry the same number and
+are released together. What decides the number is the **contract** other people build on:
+
+- MCP tools: names, parameters, result fields and their meaning;
+- bridge RPC methods, the HTTP protocol and authentication (`mcp-server/` and scripts talk to it);
+- `mcpfabric.config.json` keys and their defaults, the `enable*` locks;
+- the agent runtime's stored data (`agent.db`, skills);
+- the supported Minecraft versions, loaders and Java version.
+
+Pick the number from the largest change in `[Unreleased]`:
+
+| Part | Bump when | Examples |
+| --- | --- | --- |
+| **MAJOR** `2.0.0` | An existing user or client has to change something, or loses something it had. | A tool, RPC method, parameter or result field is removed or renamed, or changes meaning; a config key is removed or renamed; a Minecraft version, loader or Java version is dropped; `agent.db` written by the new version cannot be read by the old one; the bridge protocol changes so an old MCP server cannot talk to the new mod. |
+| **MINOR** `1.1.0` | Something new that existing clients can ignore. | A new tool, RPC method or capability lock (off by default for risky ones); a new optional parameter or a new result field; a new Minecraft version or loader; a new agent runtime feature. |
+| **PATCH** `1.0.1` | Behaviour moves toward what the docs already promise, and nothing new is added. | Bug fixes, performance, clearer error messages, dependency updates, docs, a build or CI fix. |
+
+Rules for the edge cases:
+
+- Any `### Added` entry makes it at least MINOR. A result field added to an existing tool counts
+  as added.
+- A fix that changes a result but keeps the documented contract is a PATCH (1.0.3 answering
+  `NOT_STARTED` when the use did not start). If the old behaviour was documented and people
+  could rely on it, it is MAJOR.
+- Security fixes ship as fast as possible, normally as a PATCH even when they tighten a default;
+  the CHANGELOG says what to change under `### Security`. Only a change that removes something
+  outright goes to MAJOR.
+- Breaking entries in the CHANGELOG start with **Breaking:** and say what to do instead.
+- A MINOR resets PATCH, a MAJOR resets both: `1.0.3` → `1.1.0` → `2.0.0`.
+- A loader-only fix still bumps the shared number (see above); the other loader simply skips it.
+
 ## Cutting a release
 
-1. **Bump the version** in [`gradle.properties`](../gradle.properties):
+1. **Bump the version** in [`gradle.properties`](../gradle.properties), choosing the number by
+   [Version numbers](#version-numbers):
 
    ```properties
    mod_version=0.3.0
    ```
 
-   Version scheme: the jar/Modrinth version is `mod_version+minecraft_version` (plus `-neoforge` on
+   Version format: the jar/Modrinth version is `mod_version+minecraft_version` (plus `-neoforge` on
    Modrinth for NeoForge). The git tag carries only the loader prefix and mod version (`v0.3.0`,
    `neoforge-v0.3.0`). For pre-releases use a suffix — `0.3.0-beta.1`, `0.3.0-rc.1` —
    which the workflow flags as a GitHub pre-release automatically.
