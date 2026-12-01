@@ -71,6 +71,8 @@ const BRIDGE_TOOLS = {
   jump: { method: "control.jumpOnce", args: {} },
   start_using_item: { method: "control.startUsing", args: {} },
   stop_using_item: { method: "control.stopUsing", args: {} },
+  run_sequence: { method: "control.sequence", args: { steps: [{ input: "sneak", tap: true }, { waitTicks: 5 }, { input: "sneak", down: false }] }, invalid: { steps: [] } },
+  sequence_status: { method: "control.sequenceStatus", args: {} },
   // interact
   break_block: { method: "interact.breakBlock", args: { ...pos, mode: "instant" }, invalid: { ...pos, mode: "fast" } },
   place_block: { method: "interact.placeBlock", args: { ...pos, face: "north" }, invalid: { ...pos, face: "sideways" } },

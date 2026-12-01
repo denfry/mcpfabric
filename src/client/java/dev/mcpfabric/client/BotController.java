@@ -1,5 +1,6 @@
 package dev.mcpfabric.client;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.mcpfabric.McpFabric;
 import dev.mcpfabric.client.handlers.InteractHandlers;
@@ -24,7 +25,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Per-tick driver for the local player: holds desired movement input (applied through key
@@ -89,6 +94,40 @@ public final class BotController {
 	/** Ticks a pillar step may take to get its block placed. */
 	private static final int PILLAR_TICKS = 100;
 
+	// --- timed input sequences (control.sequence) + held use (control.startUsing) -------------
+
+	/** One step of a timed input sequence: set {@code input} down/up, or wait {@code waitTicks}. */
+	public record SeqStep(String input, Boolean down, int waitTicks) {}
+
+	/** Inputs a sequence may drive: the setInput set plus the use and attack keys. */
+	public static final Set<String> SEQUENCE_INPUTS =
+			Set.of("forward", "back", "left", "right", "jump", "sneak", "sprint", "use", "attack");
+	/** Bounds enforced by the control.sequence handler: a sequence is a gesture, not a script. */
+	public static final int SEQ_MAX_STEPS = 64;
+	public static final int SEQ_MAX_WAIT_TICKS = 1200;
+	public static final int SEQ_MAX_TIMEOUT_TICKS = 2400;
+
+	private List<SeqStep> seqSteps;
+	private int seqIndex;
+	private int seqWaitLeft;
+	private long seqIdCounter;
+	private long seqId;
+	private long seqStartTick = -1;
+	private long seqEndTick = -1;
+	private long seqDeadlineTick;
+	private boolean seqTimedOut;
+	private final List<JsonObject> seqTransitions = new ArrayList<>();
+	/** The sequence's own view of each input's state, so the receipt records real transitions only. */
+	private final Map<String, Boolean> seqKeys = new HashMap<>();
+	/** Use/attack keys the running sequence currently holds down; re-asserted every tick. */
+	private boolean seqUse, seqAttack;
+	/**
+	 * Client ticks since this controller started ticking with a player present. Owned here, not
+	 * read from LocalPlayer.tickCount, so sequence deadlines and receipts stay monotonic across
+	 * a respawn or dimension change (tickCount restarts at 0 there).
+	 */
+	private long tickCounter;
+
 	// --- public control surface (called from handlers, on the render thread) ----------------
 
 	public synchronized void setMovement(Boolean f, Boolean b, Boolean l, Boolean r, Boolean jump, Boolean sn, Boolean sp) {
@@ -104,6 +143,133 @@ public final class BotController {
 	public synchronized void stopAllMovement() {
 		fwd = back = left = right = jumpHeld = sneak = sprint = false;
 		jumpOnceTicks = 0;
+		cancelSequenceInternal(Minecraft.getInstance());
+	}
+
+
+	/**
+	 * Starts a timed input sequence, executed one step boundary per client tick in
+	 * {@link #onClientTick} — the same clock the game samples input on, so a press of N ticks
+	 * is a press the game cannot miss, and bridge latency stays out of the timing path. Any
+	 * sequence already running is cancelled (its keys released) first. Returns the sequence
+	 * id; poll {@link #sequenceStatusJson()} for the receipt (actual transitions, tick-stamped).
+	 */
+	public synchronized long startSequence(List<SeqStep> steps, int timeoutTicks) {
+		cancelSequenceInternal(Minecraft.getInstance());
+		seqSteps = new ArrayList<>(steps);
+		seqIndex = 0;
+		seqWaitLeft = 0;
+		seqId = ++seqIdCounter;
+		seqStartTick = tickCounter;
+		seqEndTick = -1;
+		seqDeadlineTick = seqStartTick + timeoutTicks;
+		seqTimedOut = false;
+		seqTransitions.clear();
+		seqKeys.clear();
+		return seqId;
+	}
+
+	/** Cancels a running sequence (if any) and releases every key it holds. */
+	public synchronized void cancelSequence() {
+		cancelSequenceInternal(Minecraft.getInstance());
+	}
+
+	private void cancelSequenceInternal(Minecraft mc) {
+		if (seqSteps == null) return;
+		releaseSequenceKeys(mc);
+		seqSteps = null;
+		seqEndTick = tickCounter;
+	}
+
+	/** The sequence receipt: state plus the ACTUAL key transitions with client tick stamps. */
+	public synchronized JsonObject sequenceStatusJson() {
+		JsonObject o = new JsonObject();
+		o.addProperty("active", seqSteps != null);
+		o.addProperty("id", seqId);
+		if (seqStartTick >= 0) o.addProperty("startedTick", seqStartTick);
+		if (seqEndTick >= 0) o.addProperty("endedTick", seqEndTick);
+		o.addProperty("timedOut", seqTimedOut);
+		JsonArray tr = new JsonArray();
+		for (JsonObject t : seqTransitions) tr.add(t.deepCopy());
+		o.add("transitions", tr);
+		o.addProperty("tick", tickCounter);
+		return o;
+	}
+
+	private void tickSequence(Minecraft mc, LocalPlayer p) {
+		long now = tickCounter;
+		if (now > seqDeadlineTick) {
+			releaseSequenceKeys(mc);
+			seqTimedOut = true;
+			seqEndTick = now;
+			seqSteps = null;
+			return;
+		}
+		if (seqUse) mc.options.keyUse.setDown(true);
+		if (seqAttack) mc.options.keyAttack.setDown(true);
+		if (seqWaitLeft > 0) {
+			seqWaitLeft--;
+			return;
+		}
+		while (seqIndex < seqSteps.size()) {
+			SeqStep s = seqSteps.get(seqIndex++);
+			if (s.waitTicks() > 0) {
+				seqWaitLeft = s.waitTicks() - 1; // this tick is the first wait tick
+				return;
+			}
+			if (s.input() != null && s.down() != null) applySeqInput(mc, s.input(), s.down(), now);
+		}
+		// Ran off the end: never leave a key the sequence holds stuck down.
+		releaseSequenceKeys(mc);
+		seqEndTick = now;
+		seqSteps = null;
+	}
+
+	private void applySeqInput(Minecraft mc, String input, boolean down, long tick) {
+		switch (input) {
+			case "forward" -> fwd = down;
+			case "back" -> back = down;
+			case "left" -> left = down;
+			case "right" -> right = down;
+			case "jump" -> jumpHeld = down;
+			case "sneak" -> sneak = down;
+			case "sprint" -> sprint = down;
+			case "use" -> { seqUse = down; mc.options.keyUse.setDown(down); }
+			case "attack" -> { seqAttack = down; mc.options.keyAttack.setDown(down); }
+			default -> { return; }
+		}
+		if (seqKeys.getOrDefault(input, false) != down) {
+			seqKeys.put(input, down);
+			JsonObject t = new JsonObject();
+			t.addProperty("tick", tick);
+			t.addProperty("input", input);
+			t.addProperty("down", down);
+			seqTransitions.add(t);
+		}
+	}
+
+	/** Releases (without recording) every key the sequence still holds down. */
+	private void releaseSequenceKeys(Minecraft mc) {
+		boolean hadUse = seqUse, hadAttack = seqAttack;
+		for (Map.Entry<String, Boolean> e : seqKeys.entrySet()) {
+			if (!e.getValue()) continue;
+			switch (e.getKey()) {
+				case "forward" -> fwd = false;
+				case "back" -> back = false;
+				case "left" -> left = false;
+				case "right" -> right = false;
+				case "jump" -> jumpHeld = false;
+				case "sneak" -> sneak = false;
+				case "sprint" -> sprint = false;
+				default -> {}
+			}
+		}
+		seqKeys.clear();
+		seqUse = seqAttack = false;
+		if (mc != null && mc.options != null) {
+			if (hadUse) mc.options.keyUse.setDown(false);
+			if (hadAttack) mc.options.keyAttack.setDown(false);
+		}
 	}
 
 	/** Whether the bot forced movement keys down on the last tick (movement or navigation running). */
@@ -180,6 +346,7 @@ public final class BotController {
 		}
 
 		synchronized (this) {
+			tickCounter++;
 			if (path != null) {
 				steer(mc, p);
 			}
@@ -189,7 +356,10 @@ public final class BotController {
 				miningPos = null;
 				navMining = false;
 			}
-			boolean driving = fwd || back || left || right || jumpHeld || navJump || sneak || sprint || jumpOnceTicks > 0 || path != null;
+			if (seqSteps != null) {
+				tickSequence(mc, p);
+			}
+			boolean driving = fwd || back || left || right || jumpHeld || navJump || sneak || sprint || jumpOnceTicks > 0 || path != null || seqSteps != null;
 			if (driving) {
 				applyKeys(mc.options);
 				drivingKeys = true;
