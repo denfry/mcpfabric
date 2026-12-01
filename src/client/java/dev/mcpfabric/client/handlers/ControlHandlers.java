@@ -1,5 +1,7 @@
 package dev.mcpfabric.client.handlers;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.mcpfabric.bridge.Json;
 import dev.mcpfabric.bridge.RpcRouter;
@@ -10,6 +12,9 @@ import dev.mcpfabric.client.BotController;
 import dev.mcpfabric.client.ClientMc;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** Movement and look control for the local player. */
 public final class ControlHandlers {
@@ -39,6 +44,90 @@ public final class ControlHandlers {
 			BotController.get().stopAllMovement();
 			return Json.ok("stopped");
 		});
+
+		router.register("control.sequence", ctx -> ClientMc.call(() -> {
+			Gates.playerControl();
+			if (!ctx.has("steps") || !ctx.params().get("steps").isJsonArray()) {
+				throw RpcException.badRequest("Param 'steps' must be an array of steps.");
+			}
+			JsonArray arr = ctx.params().getAsJsonArray("steps");
+			if (arr.isEmpty()) {
+				throw RpcException.badRequest("Param 'steps' must not be empty.");
+			}
+			List<BotController.SeqStep> steps = new ArrayList<>();
+			for (int i = 0; i < arr.size(); i++) {
+				JsonElement e = arr.get(i);
+				if (!e.isJsonObject()) {
+					throw RpcException.badRequest("Param 'steps[" + i + "]' must be an object.");
+				}
+				JsonObject s = e.getAsJsonObject();
+				boolean hasWait = s.has("waitTicks") && !s.get("waitTicks").isJsonNull();
+				boolean hasInput = s.has("input") && !s.get("input").isJsonNull();
+				if (hasWait == hasInput) {
+					throw RpcException.badRequest("Param 'steps[" + i + "]' must have exactly one of 'waitTicks' or 'input'.");
+				}
+				if (hasWait) {
+					JsonElement w = s.get("waitTicks");
+					if (!w.isJsonPrimitive() || !w.getAsJsonPrimitive().isNumber()) {
+						throw RpcException.badRequest("Param 'steps[" + i + "].waitTicks' must be an integer.");
+					}
+					double d = w.getAsDouble();
+					if (d != Math.rint(d) || d < 1 || d > BotController.SEQ_MAX_WAIT_TICKS) {
+						throw RpcException.badRequest("Param 'steps[" + i + "].waitTicks' must be 1.." + BotController.SEQ_MAX_WAIT_TICKS + ".");
+					}
+					steps.add(new BotController.SeqStep(null, null, (int) d));
+					continue;
+				}
+				JsonElement in = s.get("input");
+				if (!in.isJsonPrimitive() || !in.getAsJsonPrimitive().isString()) {
+					throw RpcException.badRequest("Param 'steps[" + i + "].input' must be a string.");
+				}
+				String input = in.getAsString();
+				if (!BotController.SEQUENCE_INPUTS.contains(input)) {
+					throw RpcException.badRequest("Param 'steps[" + i + "].input' must be one of " + BotController.SEQUENCE_INPUTS + ".");
+				}
+				boolean hasTap = s.has("tap") && !s.get("tap").isJsonNull();
+				boolean tap = false;
+				if (hasTap) {
+					JsonElement t = s.get("tap");
+					if (!t.isJsonPrimitive() || !t.getAsJsonPrimitive().isBoolean()) {
+						throw RpcException.badRequest("Param 'steps[" + i + "].tap' must be a boolean.");
+					}
+					tap = t.getAsBoolean();
+				}
+				boolean hasDown = s.has("down") && !s.get("down").isJsonNull();
+				if (tap == hasDown) {
+					throw RpcException.badRequest("Param 'steps[" + i + "]' must have exactly one of 'down' or 'tap'.");
+				}
+				if (tap) {
+					// A tap is down, two ticks, up: two full input samples, so the game
+					// cannot miss it the way a sub-tick OS-level press is missed.
+					steps.add(new BotController.SeqStep(input, true, 0));
+					steps.add(new BotController.SeqStep(null, null, 2));
+					steps.add(new BotController.SeqStep(input, false, 0));
+				} else {
+					JsonElement dn = s.get("down");
+					if (!dn.isJsonPrimitive() || !dn.getAsJsonPrimitive().isBoolean()) {
+						throw RpcException.badRequest("Param 'steps[" + i + "].down' must be a boolean.");
+					}
+					steps.add(new BotController.SeqStep(input, dn.getAsBoolean(), 0));
+				}
+			}
+			if (steps.size() > BotController.SEQ_MAX_STEPS) {
+				throw RpcException.badRequest("Param 'steps' expands to at most " + BotController.SEQ_MAX_STEPS + " steps.");
+			}
+			int timeoutTicks = ctx.optInt("timeoutTicks", 200);
+			if (timeoutTicks < 1 || timeoutTicks > BotController.SEQ_MAX_TIMEOUT_TICKS) {
+				throw RpcException.badRequest("Param 'timeoutTicks' must be 1.." + BotController.SEQ_MAX_TIMEOUT_TICKS + ".");
+			}
+			BotController.get().startSequence(steps, timeoutTicks);
+			return BotController.get().sequenceStatusJson();
+		}));
+
+		router.register("control.sequenceStatus", ctx -> ClientMc.call(() -> {
+			Gates.playerControl();
+			return BotController.get().sequenceStatusJson();
+		}));
 
 		router.register("control.jumpOnce", ctx -> {
 			Gates.playerControl();

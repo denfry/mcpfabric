@@ -11,6 +11,28 @@ All notable changes to this project are documented here. The format is based on
   press the client overwrites when it re-derives key state from the physical keyboard, and
   `get_self` reports `tick` and `windowFocused` so a caller can tell which held-use regime it
   is in. Fabric and NeoForge.
+- A held use is now cleared when the player disconnects, so it cannot stick across a
+  reconnect. Fabric and NeoForge.
+
+## [1.1.0] - 2026-12-01
+
+Fabric and NeoForge.
+
+### Added
+- `run_sequence` / `sequence_status` tools for `control.sequence`: a short timed sequence of
+  input steps runs in the client tick loop (allowlisted inputs, bounded steps, waits and
+  timeout), releases anything held on stop and on pause, and reports the actual key
+  transitions with tick stamps from a BotController-owned tick counter. Fabric and NeoForge.
+
+### Changed
+- `perception.entities` now reports `total` (how many entities matched) and `truncated` (whether
+  the 64-result cap bound the list), so a caller can tell "64 entities exist" from "more exist".
+  Fabric and NeoForge.
+
+### Dependencies
+- Gradle wrapper 9.9.3. MCP server: `cross-spawn` 7.1.2 (transitive) and `@types/node` 26.6.11
+  (development only).
+>>>>>>> upstream/main
 
 ## [1.0.3] - 2026-11-30
 

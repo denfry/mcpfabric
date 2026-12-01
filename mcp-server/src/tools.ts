@@ -489,6 +489,37 @@ export const TOOLS: ToolDef[] = [
     annotations: STEER,
   },
   {
+    name: "run_sequence",
+    method: "control.sequence",
+    title: "Run a timed input sequence",
+    description:
+      "Client-only. Run a short timed sequence of input steps in the client tick loop, so each press lasts an exact number of ticks and bridge latency stays out of the timing. Each step is either {input, down} (set one of forward/back/left/right/jump/sneak/sprint/use/attack down or up), {input, tap: true} (down for two ticks, then up), or {waitTicks} (1-1200). At most 64 steps after tap expansion; timeoutTicks (default 200, max 2400) bounds the whole sequence, and anything held is released when it ends, times out, is stopped, or the game pauses. Answers with the sequence receipt; poll sequence_status for the actual key transitions with tick stamps.",
+    inputSchema: {
+      steps: z
+        .array(
+          z.object({
+            input: z.enum(["forward", "back", "left", "right", "jump", "sneak", "sprint", "use", "attack"]).optional().describe("Input to set; omit for a wait step."),
+            down: z.boolean().optional().describe("Set the input down (true) or up (false). Exactly one of down/tap per input step."),
+            tap: z.boolean().optional().describe("Tap the input: down for two ticks, then up. Exactly one of down/tap per input step."),
+            waitTicks: z.number().int().min(1).max(1200).optional().describe("Wait this many ticks (a wait step has no input)."),
+          }),
+        )
+        .min(1)
+        .describe("The steps, in order."),
+      timeoutTicks: z.number().int().min(1).max(2400).optional().default(200).describe("Overall bound for the sequence, in ticks."),
+    },
+    annotations: ACT,
+  },
+  {
+    name: "sequence_status",
+    method: "control.sequenceStatus",
+    title: "Timed sequence status",
+    description:
+      "Client-only. The receipt of the current or last timed input sequence (run_sequence): whether it is active, its id, start/end ticks, whether it timed out, and the actual key transitions with tick stamps.",
+    inputSchema: {},
+    annotations: READ,
+  },
+  {
     name: "jump",
     method: "control.jumpOnce",
     title: "Jump once",
