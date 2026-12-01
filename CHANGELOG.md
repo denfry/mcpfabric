@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- `run_sequence` / `sequence_status` tools for `control.sequence`: a short timed sequence of
+  input steps runs in the client tick loop (allowlisted inputs, bounded steps, waits and
+  timeout), releases anything held on stop and on pause, and reports the actual key
+  transitions with tick stamps from a BotController-owned tick counter. Fabric and NeoForge.
+
 ## [1.0.3] - 2026-11-30
 
 Fabric and NeoForge.

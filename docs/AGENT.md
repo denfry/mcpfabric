@@ -47,6 +47,7 @@ tested without a game. The mod only gained what needs game access:
 | `perception.scan` | client | per-chunk surface height, biome and ore/log counts; points of interest (containers, workstations, beds, portals, spawners); positions of requested blocks |
 | `perception.blocks` | client | block ids and full states at positions, the top of each collision box and whether it is climbable (for the walking check), optionally with the best hotbar tool and whether it can harvest the block |
 | `interact.placeAt` | client | place the held block into a cell with given properties: the mod tries every click within reach against the block's placement rules and turns the player to the one that gives them |
+| `control.sequence` / `control.sequenceStatus` | client | a short timed sequence of input steps run in the tick loop (allowlisted inputs, bounded steps/waits/timeout, released on stop and on pause), and its receipt: the actual key transitions with tick stamps from a BotController-owned tick counter |
 | `perception.entities` | client | nearby dropped items, hostile/passive mobs and players, nearest first; `kinds: ["display"]` lists display entities (holograms, labels) and `["other"]` the rest (armor stands, projectiles, vehicles) |
 | `container.open/state/click/transfer/close` | client | open a block's menu, read it, click or shift-click slots, move items in bulk |
 | `recipes.query` | client | recipes producing given items: type, result, one list of accepted ids per slot, `known` (unlocked) |
