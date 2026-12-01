@@ -3,6 +3,7 @@ package dev.mcpfabric.client.handlers;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.mcpfabric.bridge.RpcRouter;
+import dev.mcpfabric.client.BotController;
 import dev.mcpfabric.client.ClientMc;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -47,6 +48,10 @@ public final class LocalPlayerHandlers {
 			// call that caused it, and tell which held-use regime it is in (a held use
 			// behaves differently focused vs unfocused).
 			o.addProperty("tick", p.tickCount);
+			// The bot controller's own tick count: the same clock the sequence receipts are
+			// stamped with, and monotonic across a respawn or dimension change, where
+			// tickCount restarts at 0.
+			o.addProperty("botTick", BotController.get().tickCount());
 			o.addProperty("windowFocused", ClientMc.mc().isWindowActive());
 			o.addProperty("selectedSlot", selectedSlot(p.getInventory()));
 			//? if <1.21.11 {

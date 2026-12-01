@@ -409,7 +409,7 @@ export const TOOLS: ToolDef[] = [
     method: "player.getState",
     title: "Get local player state",
     description:
-      "Client-only. Full state of YOUR player: position, yaw/pitch, motion, health, food, saturation, air, XP, game mode, on-ground, in-fluid, selected hotbar slot, dimension. Also reports `tick` (the client tick count, for correlating a state change with the call that caused it) and `windowFocused` — check `windowFocused` before relying on a held use (start_using_item): a held use behaves differently when the window is not focused.",
+      "Client-only. Full state of YOUR player: position, yaw/pitch, motion, health, food, saturation, air, XP, game mode, on-ground, in-fluid, selected hotbar slot, dimension. Also reports `tick` (the client tick count, for correlating a state change with the call that caused it), `botTick` (the bot controller's own tick count — the clock sequence receipts are stamped with, monotonic across respawns and dimension changes) and `windowFocused` — check `windowFocused` before relying on a held use (start_using_item): a held use behaves differently when the window is not focused.",
     inputSchema: {},
     annotations: READ,
   },

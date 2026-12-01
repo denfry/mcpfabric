@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- `get_self` now also reports `botTick`: the bot controller's own tick count, the same
+  clock `sequence_status` receipts are stamped with. Unlike `tick` (the player's tick
+  count) it stays monotonic across a respawn or dimension change. Fabric and NeoForge.
+
 ### Fixed
 - `start_using_item` now holds the use key through the client tick loop instead of a one-shot
   press the client overwrites when it re-derives key state from the physical keyboard, and
@@ -32,7 +37,6 @@ Fabric and NeoForge.
 ### Dependencies
 - Gradle wrapper 9.9.3. MCP server: `cross-spawn` 7.1.2 (transitive) and `@types/node` 26.6.11
   (development only).
->>>>>>> upstream/main
 
 ## [1.0.3] - 2026-11-30
 

@@ -285,6 +285,14 @@ public final class BotController {
 		}
 	}
 
+	/**
+	 * The controller's own client tick count (see {@code tickCounter}): monotonic across a
+	 * respawn or dimension change, unlike {@code LocalPlayer.tickCount}.
+	 */
+	public synchronized long tickCount() {
+		return tickCounter;
+	}
+
 	/** Whether the bot forced movement keys down on the last tick (movement or navigation running). */
 	public synchronized boolean drivingKeys() {
 		return drivingKeys;
