@@ -63,3 +63,31 @@ modrinth {
 	// No token (e.g. a local run, or CI without the secret) -> do everything except the upload.
 	debugMode.set(modrinthToken == null || modrinthToken.isEmpty())
 }
+
+// Re-running a release after some uploads went through (a timeout halfway) would fail on the first
+// version that already exists. Skip a node whose version is already on Modrinth, so the release
+// workflow can simply be run again. Any other answer, or no answer, uploads as before.
+tasks.named('modrinth') {
+	def projectId = project.property('modrinth_id') as String
+	def number = modrinthVersion
+	onlyIf('version not on Modrinth yet') {
+		if (modrinthToken == null || modrinthToken.isEmpty()) return true
+		def url = "https://api.modrinth.com/v2/project/${URLEncoder.encode(projectId, 'UTF-8')}/version/${URLEncoder.encode(number, 'UTF-8')}"
+		try {
+			def conn = (HttpURLConnection) URI.create(url).toURL().openConnection()
+			conn.requestMethod = 'GET'
+			conn.connectTimeout = 10_000
+			conn.readTimeout = 10_000
+			conn.setRequestProperty('User-Agent', 'denfry/mcpfabric release')
+			int code = conn.responseCode
+			conn.disconnect()
+			if (code == 200) {
+				logger.lifecycle("Modrinth already has ${number}; skipping its upload.")
+				return false
+			}
+		} catch (IOException e) {
+			logger.warn("Could not check Modrinth for ${number} (${e.message}); uploading.")
+		}
+		return true
+	}
+}
