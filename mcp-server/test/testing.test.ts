@@ -105,6 +105,7 @@ class FakeGame implements Bridge {
         return r({ ok: true });
       case "nav.status":
         return r({ active: false, state: this.navTarget && this.navTarget.x === 99 ? "stuck" : "reached" });
+      case "player.setSelectedSlot":
       case "inventory.selectHotbar":
       case "interact.breakBlock":
       case "interact.placeAt":

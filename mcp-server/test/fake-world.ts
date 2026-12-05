@@ -209,6 +209,7 @@ export class FakeWorld implements Bridge {
       case "control.lookAt":
       case "interact.stopBreaking":
         return "ok";
+      case "player.setSelectedSlot":
       case "inventory.selectHotbar":
         p.selected = a.slot;
         return "ok";
