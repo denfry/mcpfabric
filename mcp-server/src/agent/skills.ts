@@ -399,7 +399,7 @@ export async function collect(rt: AgentRuntime, ctx: JobContext, opts: CollectOp
     if (probe.canHarvest === false) {
       throw new JobFailure(await done(`${shortId(probe.id)} drops nothing without the right tool, and no hotbar item can harvest it`));
     }
-    if (probe.bestSlot !== undefined && probe.bestSlot !== self.selectedSlot) await rt.body.selectHotbar(probe.bestSlot);
+    if (probe.bestSlot !== undefined && probe.bestSlot !== self.selectedSlot) await rt.body.setSelectedSlot(probe.bestSlot);
 
     const centre = centerOf(block);
     // A buried block is dug right up to, so the hole (and its drop) joins the tunnel.
@@ -561,7 +561,7 @@ export async function holdItem(rt: AgentRuntime, item: string): Promise<void> {
   const inv = await rt.body.inventory();
   const inHotbar = inv.hotbar.find((s) => s.id === item);
   if (inHotbar) {
-    await rt.body.selectHotbar(inHotbar.slot);
+    await rt.body.setSelectedSlot(inHotbar.slot);
     return;
   }
   const inMain = inv.main.find((s) => s.id === item);
@@ -804,7 +804,7 @@ async function mineAt(rt: AgentRuntime, ctx: JobContext, pos: Pos, plan: Compile
   if (!probe || !probe.loaded || probe.air) return true;
   if (!(await reachFor(rt, ctx, pos, plan))) return false;
   const self = await rt.body.self();
-  if (probe.bestSlot !== undefined && probe.bestSlot !== self.selectedSlot) await rt.body.selectHotbar(probe.bestSlot);
+  if (probe.bestSlot !== undefined && probe.bestSlot !== self.selectedSlot) await rt.body.setSelectedSlot(probe.bestSlot);
   await rt.body.lookAt(centerOf(pos));
   await rt.body.breakBlock(pos);
   const limitMs = Math.min(30_000, 3000 + (probe.hardness ?? 1) * 6000);
