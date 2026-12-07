@@ -2,20 +2,17 @@ package dev.mcpfabric.client.handlers;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import dev.mcpfabric.bridge.RpcException;
 import dev.mcpfabric.bridge.RpcRouter;
 import dev.mcpfabric.client.ClientMc;
-import dev.mcpfabric.handlers.support.Gates;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
-/** State of the local player: position/vitals, inventory, equipment, effects, hotbar selection. */
+/** Read-only state of the local player: position/vitals, inventory, equipment, effects. */
 public final class LocalPlayerHandlers {
 	private LocalPlayerHandlers() {}
 
@@ -53,19 +50,6 @@ public final class LocalPlayerHandlers {
 				/*o.addProperty("dimension", p.level().dimension().identifier().toString());*/
 			var gm = ClientMc.mc().gameMode;
 			o.addProperty("gameMode", gm != null ? gm.getPlayerMode().getName() : "unknown");
-			return o;
-		}));
-
-		router.register("player.setSelectedSlot", ctx -> ClientMc.call(() -> {
-			Gates.playerControl();
-			int slot = ctx.getInt("slot");
-			if (slot < 0 || slot > 8) throw RpcException.badRequest("Hotbar slot must be 0-8.");
-			LocalPlayer p = ClientMc.player();
-			Inventory inv = p.getInventory();
-			setSelectedSlot(inv, slot);
-			p.connection.send(new ServerboundSetCarriedItemPacket(slot));
-			JsonObject o = new JsonObject();
-			o.addProperty("selectedSlot", selectedSlot(inv));
 			return o;
 		}));
 
@@ -132,7 +116,7 @@ public final class LocalPlayerHandlers {
 	}
 
 	/** The selected hotbar slot. The accessor replaced the public {@code selected} field in 1.21.5. */
-	private static int selectedSlot(Inventory inv) {
+	static int selectedSlot(Inventory inv) {
 		//? if >=1.21.5 {
 		return inv.getSelectedSlot();
 		//?} else
@@ -140,7 +124,7 @@ public final class LocalPlayerHandlers {
 	}
 
 	/** The setter matching {@link #selectedSlot(Inventory)}; the field gave way to it in 1.21.5. */
-	private static void setSelectedSlot(Inventory inv, int slot) {
+	static void setSelectedSlot(Inventory inv, int slot) {
 		//? if >=1.21.5 {
 		inv.setSelectedSlot(slot);
 		//?} else

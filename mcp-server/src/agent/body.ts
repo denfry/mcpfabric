@@ -243,8 +243,8 @@ export class Body {
     return this.bridge.call("world.setBlock", { x: p.x, y: p.y, z: p.z, blockId, ...(dimension ? { dimension } : {}) });
   }
 
-  setSelectedSlot(slot: number): Promise<unknown> {
-    return this.bridge.call("player.setSelectedSlot", { slot });
+  selectHotbar(slot: number): Promise<unknown> {
+    return this.bridge.call("inventory.selectHotbar", { slot });
   }
 
   /** Swap two player-inventory slots (0-8 hotbar, 9-35 main). */

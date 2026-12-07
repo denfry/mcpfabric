@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+- `inventory.selectHotbar` (the `select_hotbar_slot` tool) now returns the read-back
+  `{selectedSlot}` object instead of a bare "ok". Fabric and NeoForge.
+
 ## [1.1.0] - 2026-12-01
 
 Fabric and NeoForge.

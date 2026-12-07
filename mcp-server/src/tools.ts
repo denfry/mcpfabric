@@ -615,7 +615,7 @@ export const TOOLS: ToolDef[] = [
     name: "select_hotbar_slot",
     method: "inventory.selectHotbar",
     title: "Select hotbar slot",
-    description: "Client-only. Select a hotbar slot (0-8) as the held item.",
+    description: "Client-only. Select a hotbar slot (0-8) as the held item. Returns the resulting selected slot ({selectedSlot}), read back after the change.",
     inputSchema: { slot: z.number().int().min(0).max(8) },
     annotations: STEER,
   },
