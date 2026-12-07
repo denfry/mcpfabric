@@ -211,7 +211,7 @@ export class FakeWorld implements Bridge {
         return "ok";
       case "inventory.selectHotbar":
         p.selected = a.slot;
-        return "ok";
+        return { selectedSlot: p.selected };
       case "inventory.swapSlots": {
         const sa = this.slots.get(a.slotA);
         const sb = this.slots.get(a.slotB);

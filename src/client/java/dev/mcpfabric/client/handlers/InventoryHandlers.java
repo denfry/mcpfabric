@@ -1,5 +1,6 @@
 package dev.mcpfabric.client.handlers;
 
+import com.google.gson.JsonObject;
 import dev.mcpfabric.bridge.Json;
 import dev.mcpfabric.bridge.RpcException;
 import dev.mcpfabric.bridge.RpcRouter;
@@ -8,6 +9,7 @@ import dev.mcpfabric.client.ClientMc;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.world.entity.player.Inventory;
 //? if <26.1 {
 import net.minecraft.world.inventory.ClickType;
 //?}
@@ -22,12 +24,12 @@ public final class InventoryHandlers {
 			int slot = ctx.getInt("slot");
 			if (slot < 0 || slot > 8) throw RpcException.badRequest("Hotbar slot must be 0-8.");
 			LocalPlayer p = ClientMc.player();
-			//? if >=1.21.5 {
-			p.getInventory().setSelectedSlot(slot);
-			//?} else
-			/*p.getInventory().selected = slot;*/
+			Inventory inv = p.getInventory();
+			LocalPlayerHandlers.setSelectedSlot(inv, slot);
 			p.connection.send(new ServerboundSetCarriedItemPacket(slot));
-			return Json.ok("selected slot " + slot);
+			JsonObject o = new JsonObject();
+			o.addProperty("selectedSlot", LocalPlayerHandlers.selectedSlot(inv));
+			return o;
 		}));
 
 		router.register("inventory.dropSlot", ctx -> ClientMc.call(() -> {

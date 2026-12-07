@@ -126,11 +126,19 @@ public final class LocalPlayerHandlers {
 	}
 
 	/** The selected hotbar slot. The accessor replaced the public {@code selected} field in 1.21.5. */
-	private static int selectedSlot(Inventory inv) {
+	static int selectedSlot(Inventory inv) {
 		//? if >=1.21.5 {
 		return inv.getSelectedSlot();
 		//?} else
 		/*return inv.selected;*/
+	}
+
+	/** The setter matching {@link #selectedSlot(Inventory)}; the field gave way to it in 1.21.5. */
+	static void setSelectedSlot(Inventory inv, int slot) {
+		//? if >=1.21.5 {
+		inv.setSelectedSlot(slot);
+		//?} else
+		/*inv.selected = slot;*/
 	}
 
 	private static void addItem(JsonArray arr, int slot, ItemStack stack) {
