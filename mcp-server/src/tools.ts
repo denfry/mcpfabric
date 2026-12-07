@@ -409,7 +409,7 @@ export const TOOLS: ToolDef[] = [
     method: "player.getState",
     title: "Get local player state",
     description:
-      "Client-only. Full state of YOUR player: position, yaw/pitch, motion, health, food, saturation, air, XP, game mode, on-ground, in-fluid, selected hotbar slot, dimension.",
+      "Client-only. Full state of YOUR player: position, yaw/pitch, motion, health, food, saturation, air, XP, game mode, on-ground, in-fluid, selected hotbar slot, dimension. Also reports `tick` (the client tick count, for correlating a state change with the call that caused it), `botTick` (the bot controller's own tick count — the clock sequence receipts are stamped with, monotonic across respawns and dimension changes) and `windowFocused` — check `windowFocused` before relying on a held use (start_using_item): a held use behaves differently when the window is not focused.",
     inputSchema: {},
     annotations: READ,
   },
@@ -531,7 +531,7 @@ export const TOOLS: ToolDef[] = [
     name: "start_using_item",
     method: "control.startUsing",
     title: "Start using held item",
-    description: "Client-only. Begin using/holding the right-click action of the held item (eat, draw bow, block with shield, etc.). Waits up to a second for the use to start: answers 'using' once it holds, or ok:false with result NOT_STARTED when the item has no hold action or the server cancelled the use (the use key is then released).",
+    description: "Client-only. Begin using/holding the right-click action of the held item (eat, draw bow, block with shield, etc.). Waits up to a second for the use to start: answers 'using' once it holds, or ok:false with result NOT_STARTED when the item has no hold action or the server cancelled the use (the use key is then released). Food and potions keep being consumed until stop_using_item is called.",
     inputSchema: {},
     annotations: WRITE,
   },

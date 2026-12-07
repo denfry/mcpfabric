@@ -6,9 +6,22 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- `get_self` now also reports `botTick`: the bot controller's own tick count, the same
+  clock `sequence_status` receipts are stamped with. Unlike `tick` (the player's tick
+  count) it stays monotonic across a respawn or dimension change. Fabric and NeoForge.
+
 ### Changed
 - `inventory.selectHotbar` (the `select_hotbar_slot` tool) now returns the read-back
   `{selectedSlot}` object instead of a bare "ok". Fabric and NeoForge.
+
+### Fixed
+- `start_using_item` now holds the use key through the client tick loop instead of a one-shot
+  press the client overwrites when it re-derives key state from the physical keyboard, and
+  `get_self` reports `tick` and `windowFocused` so a caller can tell which held-use regime it
+  is in. Fabric and NeoForge.
+- A held use is now cleared when the player disconnects, so it cannot stick across a
+  reconnect. Fabric and NeoForge.
 
 ## [1.1.0] - 2026-12-01
 
