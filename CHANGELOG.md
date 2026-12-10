@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 ### Added
+- Minecraft 26.4 support. Fabric only; needs Fabric Loader 0.20.1 or newer.
 - `get_self` now also reports `botTick`: the bot controller's own tick count, the same
   clock `sequence_status` receipts are stamped with. Unlike `tick` (the player's tick
   count) it stays monotonic across a respawn or dimension change. Fabric and NeoForge.

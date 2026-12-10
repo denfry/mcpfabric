@@ -51,7 +51,7 @@ bridge gives an AI **operator-level control** of a game. Treat every change as s
 
 - `cd mcp-server && npm run typecheck && npm test`
 - Java tests on one node of each loader: `./gradlew ":1.21.1:test" ":1.21.1-neoforge:test"`
-- Compilation of the whole matrix is `./gradlew chiseledBuild` (27 nodes). It needs JDK 25 for
+- Compilation of the whole matrix is `./gradlew chiseledBuild` (28 nodes). It needs JDK 25 for
   Gradle (JDK 21 for building only 1.21.x) and a lot of memory; if the machine is tight, run
   `./gradlew --stop` first and rely on CI for the full matrix. Say which checks you ran and which you
   did not. Never claim a loader or version builds without compiling it.

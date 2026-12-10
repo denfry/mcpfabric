@@ -231,11 +231,19 @@ public final class UiHandlers {
 	private static void collect(GuiEventListener listener, List<AbstractWidget> out, Set<GuiEventListener> seen) {
 		if (out.size() >= MAX_WIDGETS || !seen.add(listener)) return;
 		if (listener instanceof ContainerEventHandler container) {
-			if (listener instanceof AbstractWidget w && !w.visible) return;
+			if (listener instanceof AbstractWidget w && !isVisible(w)) return;
 			for (GuiEventListener child : container.children()) collect(child, out, seen);
-		} else if (listener instanceof AbstractWidget w && w.visible) {
+		} else if (listener instanceof AbstractWidget w && isVisible(w)) {
 			out.add(w);
 		}
+	}
+
+	private static boolean isVisible(AbstractWidget w) {
+		// 26.4 hides the field behind an accessor.
+		//? if <26.4 {
+		return w.visible;
+		//?} else
+		/*return w.isVisible();*/
 	}
 
 	/** Focuses {@code target} in its parent container, that container in its parent, up to the screen. */
