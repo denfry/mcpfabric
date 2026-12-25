@@ -23,7 +23,7 @@ as the local player, on a dedicated server when it should act as an operator, or
 
 ## Summary
 
-Lets Claude or any other MCP client play Minecraft, build, and run a server. Fabric and NeoForge, Minecraft 1.21.1 to 26.3, 114 tools.
+Lets Claude or any other MCP client play Minecraft, build, and run a server. Fabric and NeoForge, Minecraft 1.21.1 to 26.4, 114 tools.
 
 ## Description
 
@@ -51,7 +51,7 @@ New in 1.0.0:
 | Dedicated server | Operate the world, entities, commands, events and players |
 | Both | Everything the active side allows |
 
-There is a separate jar for every Minecraft version. Fabric: 1.21.1 to 1.21.11 and 26.1 to 26.3, with Fabric Loader 0.19.5 or newer and the matching Fabric API. NeoForge: 1.21.1, 1.21.3 to 1.21.11, and 26.1.2 to 26.3.
+There is a separate jar for every Minecraft version. Fabric: 1.21.1 to 1.21.11 and 26.1 to 26.4, with Fabric Loader 0.19.5 or newer (0.20.1 for 26.4) and the matching Fabric API. NeoForge: 1.21.1, 1.21.3 to 1.21.11, and 26.1.2 to 26.3.
 
 ### Install
 

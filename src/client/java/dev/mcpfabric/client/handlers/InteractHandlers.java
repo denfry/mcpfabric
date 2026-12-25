@@ -384,7 +384,7 @@ public final class InteractHandlers {
 		double horiz = Math.sqrt(dx * dx + dz * dz);
 		float yaw = (float) (Mth.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
 		float pitch = (float) (-(Mth.atan2(dy, horiz) * (180.0 / Math.PI)));
-		return new float[] {yaw, Mth.clamp(pitch, -90.0F, 90.0F)};
+		return new float[] {yaw, Math.clamp(pitch, -90.0F, 90.0F)};
 	}
 
 	/**

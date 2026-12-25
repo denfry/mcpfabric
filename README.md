@@ -10,7 +10,7 @@
 [![npm](https://img.shields.io/npm/v/mcpfabric-mcp-server?logo=npm&label=npm)](https://www.npmjs.com/package/mcpfabric-mcp-server)
 [![License: MIT](https://img.shields.io/github/license/denfry/mcpfabric)](LICENSE)
 
-[![Minecraft](https://img.shields.io/static/v1?label=Minecraft&message=1.21.1%E2%80%931.21.11%20%7C%2026.1%E2%80%9326.3&color=62B47A)](#quick-start)
+[![Minecraft](https://img.shields.io/static/v1?label=Minecraft&message=1.21.1%E2%80%931.21.11%20%7C%2026.1%E2%80%9326.4&color=62B47A)](#quick-start)
 [![Loaders](https://img.shields.io/static/v1?label=loaders&message=Fabric%20%7C%20NeoForge&color=DBD0B4)](#quick-start)
 [![GitHub stars](https://img.shields.io/github/stars/denfry/mcpfabric?logo=github&style=flat)](https://github.com/denfry/mcpfabric/stargazers)
 [![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/mVZcNUAGZt)
@@ -29,7 +29,7 @@
 
 MCP Fabric is a local-first Minecraft mod and Model Context Protocol server that gives AI agents
 structured observation and controlled access to Minecraft. It works on both the client and
-dedicated servers across Minecraft 1.21.1–1.21.11 and 26.1–26.3, on Fabric and NeoForge.
+dedicated servers across Minecraft 1.21.1–1.21.11 and 26.1–26.4, on Fabric and NeoForge (26.4: Fabric only).
 
 - **Play through natural language:** move, look, navigate, mine, build, fight, and use inventory.
 - **See the game:** inspect blocks, entities, players, status, chat, events, and screenshots.
@@ -87,14 +87,14 @@ A single source tree targets many Minecraft versions using
 | Line     | Versions (one jar each)                                          | Java |
 |----------|-----------------------------------------------------------------|------|
 | 1.21.x   | 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11 | 21 |
-| 26.x     | 26.1.2 (installs on 26.1–26.1.2), 26.2, 26.3                     | 25   |
+| 26.x     | 26.1.2 (installs on 26.1–26.1.2), 26.2, 26.3, 26.4               | 25   |
 
-14 Fabric jars are produced, each named `mcpfabric-<modVersion>+<mcVersion>.jar` (e.g.
+15 Fabric jars are produced, each named `mcpfabric-<modVersion>+<mcVersion>.jar` (e.g.
 `mcpfabric-0.3.0+1.21.8.jar`). The 26.1.2 jar declares compatibility with the whole 26.1 line.
-They require **Fabric Loader ≥ 0.19.5** and the matching **Fabric API** build.
+They require **Fabric Loader ≥ 0.19.5** (26.4: **≥ 0.20.1**) and the matching **Fabric API** build.
 
 13 NeoForge jars cover the same versions except 1.21.2 (NeoForge only shipped two abandoned betas
-for it), each named `mcpfabric-neoforge-<modVersion>+<mcVersion>.jar`:
+for it) and 26.4, each named `mcpfabric-neoforge-<modVersion>+<mcVersion>.jar`:
 
 | Minecraft | Minimum NeoForge |
 |-----------|------------------|

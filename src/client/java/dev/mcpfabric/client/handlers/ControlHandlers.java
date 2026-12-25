@@ -144,7 +144,7 @@ public final class ControlHandlers {
 			if (ctx.has("pitch")) pitch = (float) ctx.getDouble("pitch");
 			if (ctx.has("deltaYaw")) yaw += (float) ctx.getDouble("deltaYaw");
 			if (ctx.has("deltaPitch")) pitch += (float) ctx.getDouble("deltaPitch");
-			pitch = Mth.clamp(pitch, -90.0F, 90.0F);
+			pitch = Math.clamp(pitch, -90.0F, 90.0F);
 			applyLook(p, yaw, pitch);
 			return look(p);
 		}));
@@ -158,7 +158,7 @@ public final class ControlHandlers {
 			double horiz = Math.sqrt(dx * dx + dz * dz);
 			float yaw = (float) (Mth.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
 			float pitch = (float) (-(Mth.atan2(dy, horiz) * (180.0 / Math.PI)));
-			applyLook(p, yaw, Mth.clamp(pitch, -90.0F, 90.0F));
+			applyLook(p, yaw, Math.clamp(pitch, -90.0F, 90.0F));
 			return look(p);
 		}));
 

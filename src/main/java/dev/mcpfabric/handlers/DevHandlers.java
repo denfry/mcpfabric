@@ -156,7 +156,11 @@ public final class DevHandlers {
 						if (!m.stepGameIfPaused(ticks)) throw RpcException.badRequest("step needs a frozen game: freeze it first.");
 					}
 					case "sprint" -> m.requestGameToSprint(ticks);
+					// 26.4 reports the sprint result to the command source that stopped it.
+					//? if <26.4 {
 					case "stop_sprint" -> m.stopSprinting();
+					//?} else
+					/*case "stop_sprint" -> m.stopSprinting(server.createCommandSourceStack());*/
 					case "rate" -> m.setTickRate(rate);
 					default -> throw RpcException.badRequest("action must be query, freeze, unfreeze, step, sprint, stop_sprint or rate.");
 				}
