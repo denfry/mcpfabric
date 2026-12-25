@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-25
+
+Fabric and NeoForge.
+
 ### Added
 - Minecraft 26.4 and 26.4.1 support on Fabric and NeoForge. Use Fabric Loader 0.20.1 or newer
   with the matching Fabric API, or NeoForge 26.4.0.34-beta and 26.4.1.5-beta respectively.
