@@ -32,6 +32,10 @@ public final class EditJobs {
 	private EditJobs() {}
 
 	public static void register(RpcRouter router) {
+		router.register("world.previewTerrain", ctx -> {
+			Gates.vision();
+			return start(ctx, new TerrainProgram(TerrainRequest.parse(ctx)), false);
+		});
 		router.register("world.previewBuild", ctx -> submit(ctx, false));
 		router.register("world.fillBatch", ctx -> submit(ctx, true));
 		router.register("world.replaceBlocks", ctx -> submit(ctx, true));

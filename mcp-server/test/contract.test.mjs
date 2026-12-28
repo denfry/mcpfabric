@@ -57,7 +57,7 @@ test("render_region uses a read-only image result with a top view by default", (
 });
 
 test("loaded region reads share the same integer corners and allow the observer", () => {
-  for (const name of ["scan_summary", "get_heightmap", "render_region"]) {
+  for (const name of ["scan_summary", "get_heightmap", "render_region", "preview_terrain"]) {
     const tool = TOOLS.find((t) => t.name === name);
     assert.ok(tool.annotations.readOnlyHint && !tool.fullToken);
     assert.equal(tool.inputSchema.to.safeParse({ x: 30000000, y: 64, z: 1 }).success, false);

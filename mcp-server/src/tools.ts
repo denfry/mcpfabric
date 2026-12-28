@@ -89,6 +89,7 @@ const dimensionOpt = {
 
 const region = { from: regionCorner, to: regionCorner, ...dimensionOpt };
 
+const previewId = z.uuid().optional().describe("Overlay a ready build or terrain preview in the same dimension.");
 const blockName = z.string().min(1).max(256).regex(/^(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+$/);
 const blockState = z.string().min(1).max(256).regex(/^(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+(?:\[[a-z0-9_=,.-]+\])?$/);
 const corners = { from: regionCorner, to: regionCorner };
@@ -166,7 +167,7 @@ export const TOOLS: ToolDef[] = [
     inputSchema: {
       ...region,
       view: z.enum(["top", "front", "side", "iso", "hillshade"]).default("top"),
-      previewId: z.uuid().optional().describe("Overlay a ready build or terrain preview in the same dimension."),
+      previewId,
     },
     kind: "image",
     annotations: READ,
@@ -177,7 +178,7 @@ export const TOOLS: ToolDef[] = [
     title: "Count blocks in a region",
     description:
       "Count block types, air and fluid-bearing cells in an inclusive loaded region. Most common types first. At most 128 blocks per edge and 131072 total. Requires enableVision.",
-    inputSchema: { ...region, maxKinds: z.number().int().min(1).max(512).default(64) },
+    inputSchema: { ...region, previewId, maxKinds: z.number().int().min(1).max(512).default(64) },
     annotations: READ,
   },
   {
@@ -186,7 +187,7 @@ export const TOOLS: ToolDef[] = [
     title: "Read surface heights",
     description:
       "Return the highest non-air Y within the inclusive box, null for empty columns. Rows run north to south, columns west to east. Set includeFluids=false to look through water and lava. Loaded chunks only, 128 per edge and 131072 total. Requires enableVision.",
-    inputSchema: { ...region, includeFluids: z.boolean().default(true) },
+    inputSchema: { ...region, previewId, includeFluids: z.boolean().default(true) },
     annotations: READ,
   },
   {
@@ -242,6 +243,33 @@ export const TOOLS: ToolDef[] = [
   },
 
   // ===== world (write) =======================================================================
+  {
+    name: "preview_terrain",
+    method: "world.previewTerrain",
+    title: "Preview terrain",
+    description:
+      "Preview terrain in a loaded box, up to 128 per edge, 131072 cells and 32768 changes. Supply absolute heights or generate relief, then smooth and erode. Poll build_edit_status and pass the ready jobId as previewId to get_heightmap or render_region. Only apply_build writes.",
+    inputSchema: {
+      ...region,
+      preset: z.enum(["existing", "heightmap", "mountain", "island", "river"]).optional()
+        .describe("Defaults to heightmap when heights are supplied, otherwise existing."),
+      heights: z.array(z.array(z.int().min(-2048).max(2047).nullable()).min(1).max(128)).min(1).max(128).optional()
+        .describe("One absolute surface Y per X in each Z row, as in get_heightmap. A null protects that column."),
+      baseY: z.int().min(-2048).max(2047).optional().describe("Absolute baseline for mountain, island or river."),
+      amplitude: z.int().min(1).max(128).optional(),
+      waterLevel: z.int().min(-2048).max(2047).optional().describe("Fill above terrain through this absolute Y and remove higher liquids."),
+      seed: z.int32().optional().describe("Reproducible generator and rain seed. Default 0."),
+      smooth: z.int().min(0).max(32).optional().describe("Smoothing passes."),
+      thermal: z.int().min(0).max(64).optional().describe("Thermal erosion passes."),
+      droplets: z.int().min(0).max(50000).optional().describe("Number of hydraulic erosion droplets."),
+      layers: z.array(z.strictObject({ blockId: blockState, thickness: z.int().min(1).max(128).optional() })).max(16).optional()
+        .describe("Surface first. Thickness defaults to 1. Deeper new fill repeats the last layer."),
+      protect: z.array(z.strictObject(corners)).max(32).optional().describe("Reserve entire X/Z footprints of these boxes."),
+      apron: z.int().min(0).max(16).optional().describe("Ease height changes around protected columns over this many blocks."),
+      protectStructures: z.boolean().optional().describe("Skip columns with non-terrain blocks by default. Block entities are always protected."),
+    },
+    annotations: READ,
+  },
   {
     name: "preview_build",
     method: "world.previewBuild",

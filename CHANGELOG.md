@@ -14,6 +14,9 @@ All notable changes to this project are documented here. The format is based on
 - Preview and render edits with `preview_build`, `preview_plan` and `render_region(previewId)`.
   Use `apply_build`, `fill_batch`, `replace_blocks` or `clone_region` to schedule bounded writes.
   `build_edit_status`, `cancel_build` and `undo_build` report or recover partial work.
+- `preview_terrain` imports heights or generates seeded relief with smoothing, thermal and
+  hydraulic erosion, layers, water and protected areas. Inspect pending build and terrain
+  previews with `get_heightmap` and `scan_summary`.
 
 ## [1.2.0] - 2026-12-25
 

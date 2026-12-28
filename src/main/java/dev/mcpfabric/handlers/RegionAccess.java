@@ -39,14 +39,17 @@ final class RegionAccess {
 		if (server == null) throw RpcException.noServer();
 		RegionBox box = RegionBox.read(ctx);
 		String dimension = ctx.optString("dimension", null);
+		String previewId = ctx.optString("previewId", null);
 		return MainThread.call(server, McpFabric.config().callTimeoutMs, () -> {
+			Gates.vision();
 			ServerLevel level = Levels.resolve(server, dimension);
 			check(level, box);
+			EditJob preview = EditJobs.preview(level, previewId);
 			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 			RegionSurvey.Cell[] cells = new RegionSurvey.Cell[box.volume()];
 			Map<BlockState, RegionSurvey.Cell> palette = new IdentityHashMap<>();
 			for (int i = 0; i < cells.length; i++) {
-				BlockState state = level.getBlockState(at(pos, box, i));
+				BlockState state = EditJobs.projected(level, at(pos, box, i), preview);
 				cells[i] = palette.computeIfAbsent(state, s -> new RegionSurvey.Cell(Levels.blockId(s),
 						s.isAir(), !s.getFluidState().isEmpty(), s.getBlock() instanceof LiquidBlock));
 			}

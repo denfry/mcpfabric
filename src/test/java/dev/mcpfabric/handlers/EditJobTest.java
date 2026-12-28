@@ -130,8 +130,8 @@ class EditJobTest {
 		var job = job(true, FILL);
 		job.tick(1, 1, Long.MAX_VALUE);
 		assertEquals(1, job.status().get("scanned").getAsInt());
-		job.tick();
-		job.tick();
+		job.tick(1024, 128, Long.MAX_VALUE);
+		job.tick(1024, 128, Long.MAX_VALUE);
 		assertEquals(Stage.WRITING, job.stage());
 		job.tick(1, 2, Long.MAX_VALUE);
 		job.cancel("test");

@@ -368,7 +368,7 @@ claude --dangerously-load-development-channels server:mcpfabric
 
 **info** — `get_status`, `list_capabilities`
 **world (read)** — `get_block`, `get_blocks_region`, `render_region`, `scan_summary`, `get_heightmap`, `find_blocks`, `get_time_and_weather`, `list_dimensions`, `raycast`
-**region jobs** — `preview_build`, `build_edit_status`, `apply_build`, `cancel_build`, `undo_build`, `fill_batch`, `replace_blocks`, `clone_region`
+**region jobs** — `preview_build`, `preview_terrain`, `build_edit_status`, `apply_build`, `cancel_build`, `undo_build`, `fill_batch`, `replace_blocks`, `clone_region`
 **world (write)** — `set_block`, `fill_blocks`, `set_time`, `set_weather`
 **entities** — `query_entities`, `get_entity`, `summon_entity`, `remove_entity`
 **players (admin)** — `list_players`, `get_player`, `teleport_player`, `set_gamemode`, `give_item`, `apply_effect`, `message_player`, `kick_player`
@@ -433,6 +433,13 @@ and pass its `jobId` as `previewId` to `render_region`. Only `apply_build` commi
 Direct `fill_batch`, `replace_blocks` and `clone_region` calls schedule writes immediately.
 Use `cancel_build` to stop work and `undo_build` to restore successful writes that still match.
 See [Region jobs](docs/REGIONS.md) for examples, limits and conflict handling.
+
+### Terrain
+
+Use [`preview_terrain`](docs/TERRAIN.md) with an imported height map, the existing surface or a
+mountain, island or river preset. Smooth slopes, simulate thermal and hydraulic erosion, add
+material layers and reserve columns. Check the result using `previewId` in `get_heightmap`,
+`scan_summary` or `render_region` before calling `apply_build`.
 
 ## Benchmark
 
