@@ -48,6 +48,7 @@ public final class InfoHandlers {
 			groups.addProperty("info", true);
 			groups.addProperty("world_read", serverPresent);
 			groups.addProperty("region_render", serverPresent && McpFabric.config().enableVision);
+			groups.addProperty("region_read", serverPresent && McpFabric.config().enableVision);
 			groups.addProperty("world_write", serverPresent && McpFabric.config().enableWorldWrite);
 			groups.addProperty("entities", serverPresent);
 			groups.addProperty("players_admin", serverPresent && McpFabric.config().enableCommands);
@@ -86,7 +87,10 @@ public final class InfoHandlers {
 		if (McpFabric.config().enableDevTools) a.add("devtools");
 		if (serverPresent) {
 			a.add("world_read");
-			if (McpFabric.config().enableVision) a.add("region_render");
+			if (McpFabric.config().enableVision) {
+				a.add("region_render");
+				a.add("region_read");
+			}
 			a.add("entities");
 			if (McpFabric.config().enableWorldWrite) a.add("world_write");
 			if (McpFabric.config().enableCommands) {

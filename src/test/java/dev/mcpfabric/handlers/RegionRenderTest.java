@@ -8,10 +8,10 @@ import static org.junit.jupiter.api.Assertions.*;
 class RegionRenderTest {
 	@Test
 	void inclusiveBounds() throws Exception {
-		assertEquals(new RegionImage.Box(-1, 0, -2, 128, 8, 128),
-				RegionImage.bounds(new double[]{126, 7, -2}, new double[]{-1, 0, 125}));
+		assertEquals(new RegionBox(-1, 0, -2, 128, 8, 128),
+				RegionBox.bounds(new double[]{126, 7, -2}, new double[]{-1, 0, 125}));
 		for (double[] end : new double[][]{{128, 0, 0}, {127, 8, 127}, {0.5, 0, 0}, {1e20, 1, 1}}) {
-			assertThrows(RpcException.class, () -> RegionImage.bounds(new double[3], end));
+			assertThrows(RpcException.class, () -> RegionBox.bounds(new double[3], end));
 		}
 	}
 

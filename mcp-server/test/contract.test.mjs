@@ -56,6 +56,15 @@ test("render_region uses a read-only image result with a top view by default", (
   assert.equal(render.inputSchema.from.safeParse({ x: 0.5, y: 64, z: 0 }).success, false);
 });
 
+test("loaded region reads share the same integer corners and allow the observer", () => {
+  for (const name of ["scan_summary", "get_heightmap", "render_region"]) {
+    const tool = TOOLS.find((t) => t.name === name);
+    assert.ok(tool.annotations.readOnlyHint && !tool.fullToken);
+    assert.equal(tool.inputSchema.to.safeParse({ x: 30000000, y: 64, z: 1 }).success, false);
+  }
+  assert.equal(TOOLS.find((t) => t.name === "render_region").inputSchema.view.parse("hillshade"), "hillshade");
+});
+
 test("every tool states all four MCP hints, consistently", () => {
   const hints = ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"];
   for (const tool of [...TOOLS, ...AGENT_TOOLS, ...SCRIPT_TOOLS]) {

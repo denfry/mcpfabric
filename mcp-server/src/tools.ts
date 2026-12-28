@@ -74,7 +74,7 @@ const vec3 = () => ({
   z: z.number().describe("Z coordinate (north/south)."),
 });
 
-const renderCorner = z.object({
+const regionCorner = z.object({
   x: z.number().int().min(-30000000).max(29999999),
   y: z.number().int().min(-2048).max(2047),
   z: z.number().int().min(-30000000).max(29999999),
@@ -86,6 +86,8 @@ const dimensionOpt = {
     .optional()
     .describe('Dimension id, e.g. "minecraft:overworld", "minecraft:the_nether". Defaults to the current/overworld dimension.'),
 };
+
+const region = { from: regionCorner, to: regionCorner, ...dimensionOpt };
 
 const playerRef = {
   player: z
@@ -147,14 +149,30 @@ export const TOOLS: ToolDef[] = [
     method: "world.renderRegion",
     title: "Render a region",
     description:
-      "Render loaded blocks as a PNG using map colors on the server (requires enableVision). Inclusive corners, at most 128 blocks per edge and 131072 total. Top faces north up, front looks north, side looks west, iso looks from the southeast. Air and blocks without map color are transparent.",
+      "Render loaded blocks as a PNG using map colors on the server (requires enableVision). Inclusive corners, at most 128 blocks per edge and 131072 total. Top faces north up, front looks north, side looks west, iso looks from the southeast. Use hillshade for relief. Air and blocks without map color are transparent.",
     inputSchema: {
-      from: renderCorner,
-      to: renderCorner,
-      view: z.enum(["top", "front", "side", "iso"]).default("top"),
-      ...dimensionOpt,
+      ...region,
+      view: z.enum(["top", "front", "side", "iso", "hillshade"]).default("top"),
     },
     kind: "image",
+    annotations: READ,
+  },
+  {
+    name: "scan_summary",
+    method: "world.scanSummary",
+    title: "Count blocks in a region",
+    description:
+      "Count block types, air and fluid-bearing cells in an inclusive loaded region. Most common types first. At most 128 blocks per edge and 131072 total. Requires enableVision.",
+    inputSchema: { ...region, maxKinds: z.number().int().min(1).max(512).default(64) },
+    annotations: READ,
+  },
+  {
+    name: "get_heightmap",
+    method: "world.getHeightmap",
+    title: "Read surface heights",
+    description:
+      "Return the highest non-air Y within the inclusive box, null for empty columns. Rows run north to south, columns west to east. Set includeFluids=false to look through water and lava. Loaded chunks only, 128 per edge and 131072 total. Requires enableVision.",
+    inputSchema: { ...region, includeFluids: z.boolean().default(true) },
     annotations: READ,
   },
   {

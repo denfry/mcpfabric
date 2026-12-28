@@ -1,7 +1,5 @@
 package dev.mcpfabric.handlers;
 
-import dev.mcpfabric.bridge.RpcException;
-
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -10,34 +8,17 @@ import java.awt.image.BufferedImage;
 final class RegionImage {
 	private RegionImage() {}
 
-	record Box(int x, int y, int z, int width, int height, int depth) {}
-
-	static Box bounds(double[] a, double[] b) throws RpcException {
-		int[] min = new int[3], size = new int[3];
-		for (int i = 0; i < 3; i++) {
-			int limit = i == 1 ? 2048 : 30_000_000;
-			for (double c : new double[] {a[i], b[i]}) {
-				if (c != Math.rint(c) || c < -limit || c >= limit) {
-					throw RpcException.badRequest("Use integer block coordinates within world bounds.");
-				}
-			}
-			min[i] = (int) Math.min(a[i], b[i]);
-			size[i] = (int) Math.abs(a[i] - b[i]) + 1;
-			if (size[i] > 128) throw RpcException.badRequest("Each edge is limited to 128 blocks.");
-		}
-		if (size[0] * size[1] * size[2] > 131072) {
-			throw RpcException.badRequest("Render at most 131072 blocks per call.");
-		}
-		return new Box(min[0], min[1], min[2], size[0], size[1], size[2]);
-	}
-
 	static BufferedImage draw(int[] colors, int w, int h, int d, String view) {
 		boolean iso = view.equals("iso");
 		int width = iso ? 4 * (w + d) : 4 * (view.equals("side") ? d : w);
-		int height = iso ? 2 * (w + d) + 4 * h : 4 * (view.equals("top") ? d : h);
+		int height = iso ? 2 * (w + d) + 4 * h : 4 * (view.equals("top") || view.equals("hillshade") ? d : h);
 		BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = image.createGraphics();
 		try {
+			if (view.equals("hillshade")) {
+				drawRelief(g, colors, w, h, d);
+				return image;
+			}
 			if (view.equals("top")) {
 				drawSurface(g, colors, w, h, d);
 				return image;
@@ -86,6 +67,27 @@ final class RegionImage {
 				}
 				west = north[x] = y;
 			}
+		}
+	}
+
+	/** A central difference normal lit from the northwest. Empty columns stay transparent. */
+	private static void drawRelief(Graphics2D g, int[] colors, int w, int h, int d) {
+		int[] heights = new int[w * d];
+		for (int i = 0; i < colors.length; i++) {
+			if (colors[i] != 0) heights[i % heights.length] = 1 + i / heights.length;
+		}
+		for (int i = 0; i < heights.length; i++) {
+			int y = heights[i], x = i % w, z = i / w;
+			if (y == 0) continue;
+			int left = x == 0 || heights[i - 1] == 0 ? y : heights[i - 1];
+			int right = x == w - 1 || heights[i + 1] == 0 ? y : heights[i + 1];
+			int north = z == 0 || heights[i - w] == 0 ? y : heights[i - w];
+			int south = z == d - 1 || heights[i + w] == 0 ? y : heights[i + w];
+			double dx = (right - left) * 0.5, dz = (south - north) * 0.5;
+			double light = (dx + dz + 2) / Math.sqrt(6 * (1 + dx * dx + dz * dz));
+			int value = (int) Math.round(48 + 207 * Math.max(0, light));
+			g.setColor(new Color(value, value, value));
+			g.fillRect(x * 4, z * 4, 4, 4);
 		}
 	}
 

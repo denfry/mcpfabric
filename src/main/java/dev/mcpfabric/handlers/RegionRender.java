@@ -6,7 +6,6 @@ import dev.mcpfabric.ServerHolder;
 import dev.mcpfabric.bridge.MainThread;
 import dev.mcpfabric.bridge.RpcContext;
 import dev.mcpfabric.bridge.RpcException;
-import dev.mcpfabric.handlers.RegionImage.Box;
 import dev.mcpfabric.handlers.support.Gates;
 import dev.mcpfabric.handlers.support.Levels;
 import net.minecraft.core.BlockPos;
@@ -30,11 +29,11 @@ final class RegionRender {
 		MinecraftServer server = ServerHolder.get();
 		if (server == null) throw RpcException.noServer();
 		String view = ctx.optString("view", "top");
-		if (!view.equals("top") && !view.equals("front") && !view.equals("side") && !view.equals("iso")) {
-			throw RpcException.badRequest("view must be top, front, side or iso.");
+		if (!view.equals("top") && !view.equals("front") && !view.equals("side") && !view.equals("iso") && !view.equals("hillshade")) {
+			throw RpcException.badRequest("view must be top, front, side, iso or hillshade.");
 		}
 		String dimension = ctx.optString("dimension", null);
-		Box box = RegionImage.bounds(ctx.getVec3("from"), ctx.getVec3("to"));
+		RegionBox box = RegionBox.read(ctx);
 		int[] colors = MainThread.call(server, McpFabric.config().callTimeoutMs,
 				() -> capture(Levels.resolve(server, dimension), box));
 		BufferedImage image = RegionImage.draw(colors, box.width(), box.height(), box.depth(), view);
@@ -53,26 +52,14 @@ final class RegionRender {
 		return result;
 	}
 
-	private static int[] capture(ServerLevel level, Box b) throws RpcException {
+	private static int[] capture(ServerLevel level, RegionBox b) throws RpcException {
+		RegionAccess.check(level, b);
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-		for (int cx = b.x() >> 4; cx <= (b.x() + b.width() - 1) >> 4; cx++) {
-			for (int cz = b.z() >> 4; cz <= (b.z() + b.depth() - 1) >> 4; cz++) {
-				if (!level.hasChunkAt(pos.set(cx << 4, b.y(), cz << 4))) {
-					throw RpcException.notFound("Region includes an unloaded chunk.");
-				}
-			}
-		}
-		int[] colors = new int[b.width() * b.height() * b.depth()];
-		int index = 0;
-		for (int y = 0; y < b.height(); y++) {
-			for (int z = 0; z < b.depth(); z++) {
-				for (int x = 0; x < b.width(); x++) {
-					pos.set(b.x() + x, b.y() + y, b.z() + z);
-					MapColor color = level.getBlockState(pos).getMapColor(level, pos);
-					if (color != MapColor.NONE) colors[index] = 0xff000000 | color.col;
-					index++;
-				}
-			}
+		int[] colors = new int[b.volume()];
+		for (int i = 0; i < colors.length; i++) {
+			RegionAccess.at(pos, b, i);
+			MapColor color = level.getBlockState(pos).getMapColor(level, pos);
+			if (color != MapColor.NONE) colors[i] = 0xff000000 | color.col;
 		}
 		return colors;
 	}
