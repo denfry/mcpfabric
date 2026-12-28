@@ -11,7 +11,7 @@ public final class ReadAccess {
 	static final Set<String> METHODS = Set.of(
 			"info.status", "info.capabilities", "session.info",
 			"world.getBlock", "world.getBlocks", "world.renderRegion", "world.scanSummary", "world.getHeightmap",
-			"world.findBlocks", "world.getTimeAndWeather", "world.getDimensions", "world.raycast",
+			"world.previewBuild", "world.buildStatus", "world.findBlocks", "world.getTimeAndWeather", "world.getDimensions", "world.raycast",
 			"entities.query", "entities.get", "players.list", "players.get",
 			"chat.getRecent", "events.getRecent",
 			"player.getState", "player.getInventory", "player.getEquipment", "player.getStatusEffects",

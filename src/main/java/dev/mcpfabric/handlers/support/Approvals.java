@@ -30,6 +30,9 @@ public final class Approvals {
 	public static final Set<String> GROUPS = Set.of("command", "world_write", "players_admin");
 	private static final Map<String, String> GROUP_OF = Map.ofEntries(
 			Map.entry("command.run", "command"),
+			Map.entry("world.fillBatch", "world_write"), Map.entry("world.replaceBlocks", "world_write"),
+			Map.entry("world.cloneRegion", "world_write"), Map.entry("world.applyBuild", "world_write"),
+			Map.entry("world.undoBuild", "world_write"),
 			Map.entry("world.setBlock", "world_write"), Map.entry("world.fill", "world_write"),
 			Map.entry("world.setTime", "world_write"), Map.entry("world.setWeather", "world_write"),
 			Map.entry("entities.summon", "world_write"), Map.entry("entities.remove", "world_write"),

@@ -231,6 +231,15 @@ const AGENT_TOOL_CASES: Record<string, (h: Harness) => Promise<void>> = {
     assert.match(out, /materials: oak_planks×23 oak_door×1/);
     await assert.rejects(tool("import_schematic", { file: "hut" }), /needs name and origin/);
   },
+  preview_plan: async ({ world, tool }) => {
+    await tool("build_plan", HUT);
+    const preview = JSON.parse(await tool("preview_plan", { name: "hut" }));
+    assert.equal(preview.jobId, "preview");
+    assert.deepEqual(preview.from, HUT.origin);
+    assert.deepEqual(preview.to, { x: 7, y: 66, z: 7 });
+    assert.ok(world.calls.includes("world.previewBuild"));
+    assert.ok(!world.calls.includes("world.setBlock"));
+  },
   build_verify: async ({ world, tool }) => {
     await tool("build_plan", HUT);
     await tool("build_structure", { name: "hut", method: "set", waitSeconds: 30 });

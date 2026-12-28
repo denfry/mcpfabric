@@ -9,7 +9,7 @@ import { readdirSync } from "node:fs";
 import { z } from "zod";
 
 import type { BlockProbe, ContainerState } from "./body.js";
-import { compilePlan, formatPlanSummary, lint, type Plan } from "./build.js";
+import { compilePlan, formatPlanSummary, lint, previewFills, type Plan } from "./build.js";
 
 import {
   distance,
@@ -722,6 +722,20 @@ export const AGENT_TOOLS: AgentToolDef[] = [
       const s = planToSchematic(plan);
       const path = writeSchematicFile(args.file, writeSchematic(s), args.overwrite);
       return `wrote ${s.width}x${s.height}x${s.length} (width x height x length) to ${shownPath(path)}`;
+    },
+  },
+  {
+    name: "preview_plan",
+    title: "Preview a saved plan",
+    description:
+      "Preview a saved build_plan or imported schematic as direct server edits with no writes. Returns a region job ID for build_edit_status, render_region(previewId), apply_build and cancel_build. Requires enableVision, loaded chunks and at most 32768 cells in 2048 runs.",
+    inputSchema: { name: z.string().min(1).max(60) },
+    annotations: READ,
+    run: async (rt, _s, args) => {
+      const plan = await loadPlan(rt, args.name);
+      const compiled = compilePlan(plan);
+      const result = await rt.body.previewBuild(previewFills(compiled), plan.dim);
+      return JSON.stringify({ ...result, dimension: plan.dim, from: compiled.min, to: compiled.max });
     },
   },
   {

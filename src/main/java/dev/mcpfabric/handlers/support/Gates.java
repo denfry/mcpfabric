@@ -71,7 +71,16 @@ public final class Gates {
 		}
 	}
 
-	/** Screenshots and scene descriptions. */
+	/** Region writes also read the old blocks for conflict checks and undo. */
+	public static void worldEdit() throws RpcException {
+		vision();
+		if (!McpFabric.config().enableWorldWrite) {
+			throw RpcException.unavailable("World edits require enableWorldWrite.");
+		}
+		notPaused();
+	}
+
+	/** Screenshots, region inspections and scene descriptions. */
 	public static void vision() throws RpcException {
 		if (!McpFabric.config().enableVision) {
 			throw RpcException.unavailable("Vision is disabled in mcpfabric.config.json (enableVision=false).");

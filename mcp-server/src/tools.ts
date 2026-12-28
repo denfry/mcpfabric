@@ -89,6 +89,19 @@ const dimensionOpt = {
 
 const region = { from: regionCorner, to: regionCorner, ...dimensionOpt };
 
+const blockName = z.string().min(1).max(256).regex(/^(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+$/);
+const blockState = z.string().min(1).max(256).regex(/^(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+(?:\[[a-z0-9_=,.-]+\])?$/);
+const corners = { from: regionCorner, to: regionCorner };
+const fill = { ...corners, blockId: blockState, keep: z.boolean().optional().describe("Only fill air.") };
+const replace = { ...corners, match: blockName, blockId: blockState };
+const clone = { ...corners, destination: regionCorner, masked: z.boolean().optional().describe("Skip source air.") };
+const operation = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("fill"), ...fill }),
+  z.strictObject({ type: z.literal("replace"), ...replace }),
+  z.strictObject({ type: z.literal("clone"), ...clone }),
+]);
+const editId = { jobId: z.uuid().describe("Region job ID returned by a preview or edit on this server.") };
+
 const playerRef = {
   player: z
     .string()
@@ -153,6 +166,7 @@ export const TOOLS: ToolDef[] = [
     inputSchema: {
       ...region,
       view: z.enum(["top", "front", "side", "iso", "hillshade"]).default("top"),
+      previewId: z.uuid().optional().describe("Overlay a ready build or terrain preview in the same dimension."),
     },
     kind: "image",
     annotations: READ,
@@ -228,6 +242,78 @@ export const TOOLS: ToolDef[] = [
   },
 
   // ===== world (write) =======================================================================
+  {
+    name: "preview_build",
+    method: "world.previewBuild",
+    title: "Preview block edits",
+    description:
+      "Plan up to 2048 ordered fills, filtered replacements and copies, at most 32768 cells total. No writes. Poll build_edit_status for ready, counts and conflicts. Render with render_region(previewId), then apply_build(jobId) or cancel_build. Requires enableVision.",
+    inputSchema: { operations: z.array(operation).min(1).max(2048), ...dimensionOpt },
+    annotations: READ,
+  },
+  {
+    name: "build_edit_status",
+    method: "world.buildStatus",
+    title: "Inspect a region job",
+    description:
+      "Get planning, simulating, ready, validating, writing, undoing, done, cancelled, conflict or failed, with counts and samples. The ID is valid on this server for up to 10 minutes after completion. Check written and canUndo even on failure.",
+    inputSchema: editId,
+    annotations: READ,
+  },
+  {
+    name: "apply_build",
+    method: "world.applyBuild",
+    title: "Apply a ready region preview",
+    description:
+      "Recheck all sampled blocks, then apply this preview in bounded batches. Requires enableVision and enableWorldWrite. Poll build_edit_status. Changes during writes may leave a partial result that undo_build can restore.",
+    inputSchema: editId,
+    annotations: WRITE,
+  },
+  {
+    name: "fill_batch",
+    method: "world.fillBatch",
+    title: "Fill multiple boxes",
+    description:
+      "Queue up to 2048 ordered inclusive box fills, 32768 cells total. keep fills only air. Loaded chunks and simple block states only. Use preview_build to inspect first. Poll build_edit_status for completion and undo information.",
+    inputSchema: { fills: z.array(z.strictObject(fill)).min(1).max(2048), ...dimensionOpt },
+    annotations: WRITE,
+  },
+  {
+    name: "replace_blocks",
+    method: "world.replaceBlocks",
+    title: "Replace matching blocks",
+    description:
+      "Queue a filtered replacement in at most 32768 loaded cells. match is an exact block id regardless of properties. blockId can include properties. Poll build_edit_status for completion.",
+    inputSchema: { ...replace, ...dimensionOpt },
+    annotations: WRITE,
+  },
+  {
+    name: "clone_region",
+    method: "world.cloneRegion",
+    title: "Copy a loaded region",
+    description:
+      "Queue a copy of up to 32768 cells within one dimension. destination is the minimum corner. Overlap is supported. Set masked to skip air. Block entities are refused. Poll build_edit_status for completion.",
+    inputSchema: { ...clone, ...dimensionOpt },
+    annotations: WRITE,
+  },
+  {
+    name: "cancel_build",
+    method: "world.cancelBuild",
+    title: "Stop a region job",
+    description:
+      "Stop a pending region edit or simulation or discard a ready preview. Returns partial progress. Already written cells remain until undo_build. This is separate from job_cancel for player jobs.",
+    inputSchema: editId,
+    annotations: ACT,
+  },
+  {
+    name: "undo_build",
+    method: "world.undoBuild",
+    title: "Undo a region edit",
+    description:
+      "Queue restoration of blocks written by this job, including partial edits. Skip later changes. Poll build_edit_status for restored and conflicts. Only the last eight completed write jobs on the server are retained, for up to 10 minutes.",
+    inputSchema: editId,
+    annotations: WRITE,
+  },
   {
     name: "set_block",
     method: "world.setBlock",

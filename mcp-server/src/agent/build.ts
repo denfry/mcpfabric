@@ -170,6 +170,23 @@ export function compilePlan(plan: PlanInput): Compiled {
   return { cells, byKey, spots, min, max };
 }
 
+/** Compile a saved plan into non-overlapping X runs, preserving rotation and explicitly empty cells. */
+export function previewFills(plan: Compiled): { type: "fill"; from: Pos; to: Pos; blockId: string }[] {
+  if (plan.cells.length > 32768) throw new Error("A region preview accepts up to 32768 cells. Split this plan first.");
+  const fills: { type: "fill"; from: Pos; to: Pos; blockId: string }[] = [];
+  for (const { x, y, z, want } of [...plan.cells].sort((a, b) => a.y - b.y || a.z - b.z || a.x - b.x)) {
+    const blockId = want ? formatState(want) : "minecraft:air";
+    const last = fills.at(-1);
+    if (last && last.blockId === blockId && last.to.y === y && last.to.z === z && last.to.x + 1 === x) {
+      last.to.x = x;
+    } else {
+      if (fills.length === 2048) throw new Error("A preview accepts up to 2048 runs. Split this plan first.");
+      fills.push({ type: "fill", from: { x, y, z }, to: { x, y, z }, blockId });
+    }
+  }
+  return fills;
+}
+
 function bounds(ps: Pos[]): { min: Pos; max: Pos } {
   return {
     min: { x: Math.min(...ps.map((p) => p.x)), y: Math.min(...ps.map((p) => p.y)), z: Math.min(...ps.map((p) => p.z)) },

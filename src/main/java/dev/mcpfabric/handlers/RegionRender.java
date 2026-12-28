@@ -34,8 +34,9 @@ final class RegionRender {
 		}
 		String dimension = ctx.optString("dimension", null);
 		RegionBox box = RegionBox.read(ctx);
+		String previewId = ctx.optString("previewId", null);
 		int[] colors = MainThread.call(server, McpFabric.config().callTimeoutMs,
-				() -> capture(Levels.resolve(server, dimension), box));
+				() -> capture(Levels.resolve(server, dimension), box, previewId));
 		BufferedImage image = RegionImage.draw(colors, box.width(), box.height(), box.depth(), view);
 		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
 		try (var stream = new MemoryCacheImageOutputStream(bytes)) {
@@ -52,13 +53,14 @@ final class RegionRender {
 		return result;
 	}
 
-	private static int[] capture(ServerLevel level, RegionBox b) throws RpcException {
+	private static int[] capture(ServerLevel level, RegionBox b, String previewId) throws RpcException {
+		EditJob preview = EditJobs.preview(level, previewId);
 		RegionAccess.check(level, b);
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		int[] colors = new int[b.volume()];
 		for (int i = 0; i < colors.length; i++) {
 			RegionAccess.at(pos, b, i);
-			MapColor color = level.getBlockState(pos).getMapColor(level, pos);
+			MapColor color = EditJobs.projected(level, pos, preview).getMapColor(level, pos);
 			if (color != MapColor.NONE) colors[i] = 0xff000000 | color.col;
 		}
 		return colors;

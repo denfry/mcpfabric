@@ -65,6 +65,18 @@ test("loaded region reads share the same integer corners and allow the observer"
   assert.equal(TOOLS.find((t) => t.name === "render_region").inputSchema.view.parse("hillshade"), "hillshade");
 });
 
+test("region write tools need full access, validation and audit", () => {
+  const java = (...path) => readFileSync(join(repoRoot, "src/main/java/dev/mcpfabric", ...path), "utf8");
+  const audit = java("bridge/AuditLog.java");
+  const approvals = java("handlers/support/Approvals.java");
+  for (const name of ["fill_batch", "replace_blocks", "clone_region", "apply_build", "undo_build"]) {
+    const tool = TOOLS.find((t) => t.name === name);
+    assert.ok(tool.annotations.destructiveHint && !tool.annotations.readOnlyHint, name);
+    assert.ok(audit.includes(`"${tool.method}"`), name);
+    assert.ok(approvals.includes(`Map.entry("${tool.method}", "world_write")`), name);
+  }
+});
+
 test("every tool states all four MCP hints, consistently", () => {
   const hints = ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"];
   for (const tool of [...TOOLS, ...AGENT_TOOLS, ...SCRIPT_TOOLS]) {
