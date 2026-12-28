@@ -22,6 +22,7 @@
 [Download on Modrinth](https://modrinth.com/mod/mcpfabric) ·
 [Installation](#quick-start) ·
 [Tools](#tools-70) ·
+[Roadmap](docs/ROADMAP.md) ·
 [Security](SECURITY.md) ·
 [Telemetry](docs/TELEMETRY.md) ·
 [Contributing](CONTRIBUTING.md)
@@ -366,7 +367,7 @@ claude --dangerously-load-development-channels server:mcpfabric
 ## Tools (70+)
 
 **info** — `get_status`, `list_capabilities`
-**world (read)** — `get_block`, `get_blocks_region`, `find_blocks`, `get_time_and_weather`, `list_dimensions`, `raycast`
+**world (read)** — `get_block`, `get_blocks_region`, `render_region`, `find_blocks`, `get_time_and_weather`, `list_dimensions`, `raycast`
 **world (write)** — `set_block`, `fill_blocks`, `set_time`, `set_weather`
 **entities** — `query_entities`, `get_entity`, `summon_entity`, `remove_entity`
 **players (admin)** — `list_players`, `get_player`, `teleport_player`, `set_gamemode`, `give_item`, `apply_effect`, `message_player`, `kick_player`
@@ -404,6 +405,20 @@ Server tools require a running server (integrated on the client or dedicated). C
 Call `get_status` first — it reports which side you are on and which groups are available.
 
 ---
+
+### Inspect a build without a camera
+
+Call `render_region` on an integrated or dedicated server with `enableVision` enabled
+(capability `region_render`). Both corners are inclusive. The region must be loaded and fit
+within 128 blocks per edge and 131,072 positions total. The dimension defaults to the overworld.
+
+```json
+{"from":{"x":0,"y":60,"z":0},"to":{"x":31,"y":90,"z":31},"view":"iso"}
+```
+
+The PNG uses block map colors. Air and blocks with no map color are transparent.
+The default `top` view has north up and shades steps facing away from the northwest. `front` looks north, `side` looks west and `iso` looks
+down from the southeast. For actual textures or entities use the client `screenshot` tool.
 
 ## Benchmark
 

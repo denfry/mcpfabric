@@ -81,14 +81,14 @@ interface ScreenshotResult {
   marks?: { id: number; u: number; v: number; uuid: string; type: string; name?: string; distance: number }[];
 }
 
-function imageResult(result: unknown): CallToolResult {
+function imageResult(result: unknown, label: string): CallToolResult {
   const r = result as ScreenshotResult;
   if (!r || typeof r.base64 !== "string") {
     return errorResult(new Error("Bridge did not return image data."));
   }
   const mimeType = r.format === "jpeg" || r.format === "jpg" ? "image/jpeg" : "image/png";
   let data = r.base64;
-  let meta = `Screenshot ${r.width ?? "?"}x${r.height ?? "?"} (${mimeType})`;
+  let meta = `${label} ${r.width ?? "?"}x${r.height ?? "?"} (${mimeType})`;
   if (Array.isArray(r.marks) && r.marks.length > 0 && mimeType === "image/png") {
     const png = Buffer.from(r.base64, "base64");
     const { width, height } = pngSize(png);
@@ -166,7 +166,7 @@ function registerTools(server: McpServer, games: Games, groups: Set<string>): vo
       try {
         const { member, args } = await games.pick(input);
         const raw = def.supervised ? await games.supervisor(member).call(def.method, args) : await member.bridge.call(def.method, args);
-        if (def.kind === "image") return imageResult(raw);
+        if (def.kind === "image") return imageResult(raw, def.method === "world.renderRegion" ? `Region (${args.view})` : "Screenshot");
         const result = def.post ? def.post(raw, args) : raw;
         return jsonResult(def.untrusted ? markUntrusted(result) : result);
       } catch (err) {

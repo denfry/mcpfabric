@@ -74,6 +74,12 @@ const vec3 = () => ({
   z: z.number().describe("Z coordinate (north/south)."),
 });
 
+const renderCorner = z.object({
+  x: z.number().int().min(-30000000).max(29999999),
+  y: z.number().int().min(-2048).max(2047),
+  z: z.number().int().min(-30000000).max(29999999),
+});
+
 const dimensionOpt = {
   dimension: z
     .string()
@@ -134,6 +140,21 @@ export const TOOLS: ToolDef[] = [
       maxBlocks: z.number().int().min(1).max(200000).optional().describe("Override the per-call block cap."),
       ...dimensionOpt,
     },
+    annotations: READ,
+  },
+  {
+    name: "render_region",
+    method: "world.renderRegion",
+    title: "Render a region",
+    description:
+      "Render loaded blocks as a PNG using map colors on the server (requires enableVision). Inclusive corners, at most 128 blocks per edge and 131072 total. Top faces north up, front looks north, side looks west, iso looks from the southeast. Air and blocks without map color are transparent.",
+    inputSchema: {
+      from: renderCorner,
+      to: renderCorner,
+      view: z.enum(["top", "front", "side", "iso"]).default("top"),
+      ...dimensionOpt,
+    },
+    kind: "image",
     annotations: READ,
   },
   {

@@ -30,6 +30,7 @@ const BRIDGE_TOOLS = {
   // world (read)
   get_block: { method: "world.getBlock", args: { ...pos }, invalid: { x: 10, y: 64 } },
   get_blocks_region: { method: "world.getBlocks", args: { from: pos, to: corner, includeAir: true, includeState: true }, invalid: { from: pos, to: corner, maxBlocks: 0 } },
+  render_region: { method: "world.renderRegion", args: { from: pos, to: corner, view: "iso" }, image: true, invalid: { from: pos, to: corner, view: "unknown" } },
   find_blocks: { method: "world.findBlocks", args: { center: pos, radius: 16, blockIds: ["minecraft:diamond_ore"] }, invalid: { center: pos, radius: 16, blockIds: [] } },
   get_time_and_weather: { method: "world.getTimeAndWeather", args: { dimension: "minecraft:the_nether" }, invalid: { dimension: 7 } },
   list_dimensions: { method: "world.getDimensions", args: {} },
@@ -176,7 +177,7 @@ before(async () => {
       failNext = undefined;
       return reply({ ok: false, error });
     }
-    if (method === "vision.screenshot") return reply({ ok: true, result: { format: "png", base64: PNG, width: 2, height: 1 } });
+    if (method === "vision.screenshot" || method === "world.renderRegion") return reply({ ok: true, result: { format: "png", base64: PNG, width: 2, height: 1 } });
     return reply({ ok: true, result: { echoed: method } });
   });
   await new Promise((resolve) => bridge.listen(0, "127.0.0.1", resolve));
@@ -233,7 +234,7 @@ test("every bridge tool forwards its parsed arguments to its method", async () =
     if (entry.image) {
       assert.deepEqual(result.content, [
         { type: "image", data: PNG, mimeType: "image/png" },
-        { type: "text", text: "Screenshot 2x1 (image/png)" },
+        { type: "text", text: name === "render_region" ? "Region (iso) 2x1 (image/png)" : "Screenshot 2x1 (image/png)" },
       ]);
     } else if (toolNamed(name).untrusted) {
       // Results that can carry text from other players or the world come back marked as data.

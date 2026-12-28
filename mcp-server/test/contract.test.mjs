@@ -47,6 +47,15 @@ test("every tool calls a bridge method the mod registers, and every method is us
   assert.deepEqual([...registered].filter((m) => !used.has(m)).sort(), [], "registered methods no tool or agent skill uses");
 });
 
+test("render_region uses a read-only image result with a top view by default", () => {
+  const render = TOOLS.find((t) => t.name === "render_region");
+  assert.equal(render.method, "world.renderRegion");
+  assert.equal(render.annotations.readOnlyHint, true);
+  assert.equal(render.kind, "image");
+  assert.equal(render.inputSchema.view.parse(undefined), "top");
+  assert.equal(render.inputSchema.from.safeParse({ x: 0.5, y: 64, z: 0 }).success, false);
+});
+
 test("every tool states all four MCP hints, consistently", () => {
   const hints = ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"];
   for (const tool of [...TOOLS, ...AGENT_TOOLS, ...SCRIPT_TOOLS]) {

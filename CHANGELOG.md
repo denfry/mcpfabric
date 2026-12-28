@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- `render_region` (`world.renderRegion`) renders loaded blocks as a PNG in four views on
+  Fabric and NeoForge servers. Requires `enableVision` and reports the `region_render` capability.
+
 ## [1.2.0] - 2026-12-25
 
 Fabric and NeoForge.

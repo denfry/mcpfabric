@@ -46,6 +46,8 @@ public final class WorldHandlers {
 	private WorldHandlers() {}
 
 	public static void register(RpcRouter router) {
+		router.register("world.renderRegion", RegionRender::render);
+
 		router.register("world.getBlock", ctx -> onServer(server -> {
 			ServerLevel level = Levels.resolve(server, ctx.optString("dimension", null));
 			BlockPos pos = BlockPos.containing(ctx.getDouble("x"), ctx.getDouble("y"), ctx.getDouble("z"));
