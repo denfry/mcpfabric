@@ -31,7 +31,8 @@ In an MCP client config:
 npm install
 npm run build       # -> dist/index.js
 npm run typecheck   # tsc --noEmit (sources and tests)
-npm test            # unit tests + agent jobs against a simulated world
+npm test            # unit tests, simulated jobs and a live tool reference check
+npm run docs:tools  # refresh docs/TOOLS.md from tools/list for each profile
 ```
 
 ## Run

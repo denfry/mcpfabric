@@ -3,7 +3,7 @@
   "name": "mcpfabric",
   "display_name": "MCP Fabric (Minecraft)",
   "version": "0.0.0",
-  "description": "Let Claude see and play Minecraft: Java Edition through the mcpfabric mod (Fabric and NeoForge, 1.21.1 to 26.3).",
+  "description": "Let Claude see and play Minecraft: Java Edition through the mcpfabric mod (Fabric and NeoForge, 1.21.1 to 26.4.1).",
   "long_description": "Install the mcpfabric mod (https://modrinth.com/mod/mcpfabric) and start Minecraft. The extension finds the running game on its own; set the token only if you turned writeDiscoveryFile off in config/mcpfabric.config.json. The mod's enable* flags decide what the AI may do.",
   "author": {
     "name": "denfry",
