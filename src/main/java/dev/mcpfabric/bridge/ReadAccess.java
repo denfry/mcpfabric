@@ -12,6 +12,8 @@ public final class ReadAccess {
 			"info.status", "info.capabilities", "session.info",
 			"world.getBlock", "world.getBlocks", "world.renderRegion", "world.scanSummary", "world.getHeightmap",
 			"world.previewBuild", "world.previewTerrain", "world.buildStatus", "world.findBlocks", "world.getTimeAndWeather", "world.getDimensions", "world.raycast",
+			"admin.listScoreboards", "admin.getScore", "admin.listBossbars", "admin.listDatapacks",
+			"admin.listLootTables", "admin.listBiomes", "admin.getBiome", "admin.getMobNbt",
 			"entities.query", "entities.get", "players.list", "players.get",
 			"chat.getRecent", "events.getRecent",
 			"player.getState", "player.getInventory", "player.getEquipment", "player.getStatusEffects",

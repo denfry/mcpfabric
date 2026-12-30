@@ -32,6 +32,8 @@ public final class AuditLog {
 	/** Methods with a lasting effect. A new method is not logged until it is added here. */
 	static final Set<String> AUDITED = Set.of(
 			"command.run", "chat.send",
+			"admin.editScoreboard", "admin.editBossbar", "admin.setDatapack", "admin.grantLoot",
+			"admin.fillBiome", "admin.setMobNbt",
 			"world.fillBatch", "world.replaceBlocks", "world.cloneRegion", "world.applyBuild",
 			"world.undoBuild", "world.cancelBuild", "world.editResult",
 			"world.setBlock", "world.fill", "world.setTime", "world.setWeather",

@@ -372,6 +372,8 @@ claude --dangerously-load-development-channels server:mcpfabric
 **world (write)** — `set_block`, `fill_blocks`, `set_time`, `set_weather`
 **entities** — `query_entities`, `get_entity`, `summon_entity`, `remove_entity`
 **players (admin)** — `list_players`, `get_player`, `teleport_player`, `set_gamemode`, `give_item`, `apply_effect`, `message_player`, `kick_player`
+**server inspection** — `list_scoreboards`, `get_score`, `list_bossbars`, `list_datapacks`, `list_loot_tables`, `list_biomes`, `get_biome`, `get_mob_nbt`
+**server administration** — `edit_scoreboard`, `edit_bossbar`, `set_datapack`, `grant_loot`, `fill_biome`, `set_mob_nbt`
 **command** — `run_command` (any operator-level command, with output capture)
 **chat** — `send_chat`, `show_message` (client: only the local player sees it), `get_recent_chat`
 **player (local, client)** — `get_self`, `get_inventory`, `get_equipment`, `get_status_effects`
@@ -406,6 +408,13 @@ Server tools require a running server (integrated on the client or dedicated). C
 Call `get_status` first — it reports which side you are on and which groups are available.
 
 ---
+
+### Structured server administration
+
+See [permissions and examples](docs/ADMIN.md) for objectives, custom boss bars, data packs,
+loot tables, biome cells and selected mob flags. Reads require `enableVision`. Changes also
+require `enableCommands`, a full token and configured approvals. Loot, biome and mob changes
+additionally require `enableWorldWrite`.
 
 ### Inspect a build without a camera
 

@@ -8,6 +8,7 @@ import dev.mcpfabric.bridge.RpcRouter;
 import dev.mcpfabric.config.McpConfig;
 import dev.mcpfabric.events.EventBus;
 import dev.mcpfabric.bridge.SseHub;
+import dev.mcpfabric.handlers.AdminHandlers;
 import dev.mcpfabric.handlers.CommandHandlers;
 import dev.mcpfabric.handlers.support.Approvals;
 import dev.mcpfabric.handlers.EditJobs;
@@ -82,6 +83,7 @@ public final class McpFabric {
 		InfoHandlers.register(router);
 		WorldHandlers.register(router);
 		EditJobs.register(router);
+		AdminHandlers.register(router);
 		EntityHandlers.register(router);
 		PlayerAdminHandlers.register(router);
 		CommandHandlers.register(router);
