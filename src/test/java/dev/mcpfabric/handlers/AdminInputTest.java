@@ -32,6 +32,18 @@ class AdminInputTest {
 	}
 
 	@Test
+	void lootRunsAtTheRequestedPlayerAndGivesOnlyToSelf() throws Exception {
+		String id = "0f8fad5b-d9cb-469f-a165-70867728950e";
+		String json = """
+				{"uuid":"%s","table":"minecraft:chests/spawn_bonus_chest"}
+				""".formatted(id);
+		var grant = AdminInput.lootGrant(input(json));
+		assertEquals("execute as " + id + " at @s run loot give @s loot minecraft:chests/spawn_bonus_chest", grant.command());
+		assertThrows(RpcException.class, () -> AdminInput.lootGrant(input(json.replace(id, "@a"))));
+		assertThrows(RpcException.class, () -> AdminInput.lootGrant(input(json.replace("chests/", "invalid argument/"))));
+	}
+
+	@Test
 	void typedMobFlagsExcludeOtherFieldsAndRawTags() throws Exception {
 		for (String field : new String[]{"NoAI", "Silent", "Glowing", "NoGravity"}) {
 			var ctx = input("{\"field\":\"" + field + "\",\"value\":true}");

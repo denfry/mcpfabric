@@ -39,13 +39,11 @@ final class AdminResources {
 	}
 
 	static JsonObject grant(MinecraftServer server, RpcContext ctx) throws RpcException {
-		AdminInput.keys(ctx, "uuid", "table");
-		String id = AdminInput.resource(ctx, "table");
-		var uuid = AdminInput.uuid(ctx);
+		var grant = AdminInput.lootGrant(ctx);
+		String id = grant.table();
 		if (lootIds(server).noneMatch(id::equals)) throw RpcException.notFound("Unknown loot table.");
-		var player = server.getPlayerList().getPlayer(uuid);
-		if (player == null) throw RpcException.notFound("The requested player is offline.");
-		var result = CommandRunner.run(server, "loot give " + uuid + " loot " + id);
+		if (server.getPlayerList().getPlayer(grant.recipient()) == null) throw RpcException.notFound("The requested player is offline.");
+		var result = CommandRunner.run(server, grant.command());
 		if (!result.success()) throw RpcException.unavailable("The server did not grant the loot.");
 		JsonObject out = AdminInput.id(id);
 		out.addProperty("stacks", result.resultValue());

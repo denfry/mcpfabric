@@ -75,6 +75,18 @@ final class AdminInput {
 		return id;
 	}
 
+	record LootGrant(UUID recipient, String table) {
+		String command() {
+			// Vanilla accepts a UUID as an entity target. The player-only loot argument requires @s.
+			return "execute as " + recipient + " at @s run loot give @s loot " + table;
+		}
+	}
+
+	static LootGrant lootGrant(RpcContext ctx) throws RpcException {
+		keys(ctx, "uuid", "table");
+		return new LootGrant(uuid(ctx), resource(ctx, "table"));
+	}
+
 	static String nbtField(RpcContext ctx) throws RpcException {
 		String field = text(ctx, "field");
 		if (!NBT.contains(field)) throw RpcException.badRequest("Use NoAI, Silent, Glowing or NoGravity.");
