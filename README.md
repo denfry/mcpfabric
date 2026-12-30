@@ -3,7 +3,7 @@
 
 # MCP Fabric — AI control for Minecraft
 
-**Let Claude and other MCP clients see, understand, and play Minecraft through 70+ tools.**
+**Let Claude and other MCP clients explore Minecraft, build structures and run a server.**
 
 [![Build](https://github.com/denfry/mcpfabric/actions/workflows/build.yml/badge.svg)](https://github.com/denfry/mcpfabric/actions/workflows/build.yml)
 [![Modrinth downloads](https://img.shields.io/modrinth/dt/eA63YgUh?logo=modrinth&label=Modrinth)](https://modrinth.com/mod/mcpfabric)
@@ -21,7 +21,7 @@
 
 [Download on Modrinth](https://modrinth.com/mod/mcpfabric) ·
 [Installation](#quick-start) ·
-[Tools](#tools-70) ·
+[Tools](#tools) ·
 [Roadmap](docs/ROADMAP.md) ·
 [Security](SECURITY.md) ·
 [Telemetry](docs/TELEMETRY.md) ·
@@ -364,7 +364,11 @@ claude --dangerously-load-development-channels server:mcpfabric
 
 ---
 
-## Tools (70+)
+## Tools
+
+The [tool reference](docs/TOOLS.md) lists arguments, bridge methods and availability in each
+profile. For building from saved plans use `MCPFABRIC_TOOLSETS=build,agent`. For read-only
+inspection use `MCPFABRIC_TOOLSETS=world,readonly` with the read token.
 
 **info** — `get_status`, `list_capabilities`
 **world (read)** — `get_block`, `get_blocks_region`, `render_region`, `scan_summary`, `get_heightmap`, `find_blocks`, `get_time_and_weather`, `list_dimensions`, `raycast`

@@ -1,7 +1,7 @@
 # mcpfabric MCP server
 
 Bridges an MCP client (Claude Desktop / Claude Code / any MCP host) to the in-game HTTP bridge
-exposed by the **mcpfabric** mod (Fabric / NeoForge), publishing ~50 tools to observe and control
+exposed by the **mcpfabric** mod (Fabric / NeoForge), providing [tools](https://github.com/denfry/mcpfabric/blob/main/docs/TOOLS.md) to observe and control
 Minecraft, plus an agent runtime with persistent memory, goals, a world map and background jobs
 (see [docs/AGENT.md](https://github.com/denfry/mcpfabric/blob/main/docs/AGENT.md)). Requires Node.js ≥ 22.16.
 

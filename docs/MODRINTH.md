@@ -23,7 +23,7 @@ as the local player, on a dedicated server when it should act as an operator, or
 
 ## Summary
 
-Lets Claude or any other MCP client play Minecraft, build, and run a server. Fabric and NeoForge, Minecraft 1.21.1 to 26.4.1, 114 tools.
+Lets Claude or any other MCP client play Minecraft, build, and run a server. Fabric and NeoForge, Minecraft 1.21.1 to 26.4.1.
 
 ## Description
 
@@ -35,7 +35,12 @@ On a client it walks and pathfinds, mines, places blocks, fights, crafts, opens 
 
 The MCP server adds an agent runtime on top. Memory, goals and a map of explored chunks are kept per world between sessions. Long actions such as travelling, exploring, gathering blocks, crafting a chain of recipes and building a structure run as background jobs. Builds can be imported from and exported to WorldEdit `.schem` files. For a long sequence of calls the agent can write one script and save it as a skill to reuse later.
 
-New in 1.0.0:
+With 1.5.0 you can render a loaded region, count its materials or read its height map from a
+dedicated server. Preview a building or terrain edit, inspect the proposed blocks and apply
+or discard it. Bounded undo preserves later block changes. Server tools also cover scoreboards,
+boss bars, data packs, loot tables, biomes and selected mob flags.
+
+More tools
 
 - `mcpfabric-test`, end-to-end tests for servers, mods and plugins played by the real client, with JUnit reports. Tests can be recorded by playing.
 - Developer tools: the game log, crash reports, loaded mods, registries, tick freeze and step, block changes in a region, and what a mob's AI is doing.
@@ -77,6 +82,6 @@ Upload at least three original screenshots with descriptive captions:
 
 1. **AI scene understanding** — Minecraft view beside the structured `describe_scene` result.
 2. **Natural-language building** — prompt, in-progress structure, and finished result.
-3. **114 MCP tools** — MCP Inspector or client tool list with Minecraft visible in the background.
+3. **MCP tools** — MCP Inspector or client tool list with Minecraft visible in the background.
 
 Do not include bridge tokens, private paths, player chat, or server addresses in screenshots.
