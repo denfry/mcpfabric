@@ -1,5 +1,6 @@
 package dev.mcpfabric;
 
+import com.google.gson.JsonObject;
 import dev.mcpfabric.bridge.AuditLog;
 import dev.mcpfabric.bridge.DiscoveryFile;
 import dev.mcpfabric.bridge.HttpBridgeServer;
@@ -9,6 +10,7 @@ import dev.mcpfabric.events.EventBus;
 import dev.mcpfabric.bridge.SseHub;
 import dev.mcpfabric.handlers.CommandHandlers;
 import dev.mcpfabric.handlers.support.Approvals;
+import dev.mcpfabric.handlers.EditJobs;
 import dev.mcpfabric.handlers.EntityHandlers;
 import dev.mcpfabric.handlers.InfoHandlers;
 import dev.mcpfabric.handlers.PlayerAdminHandlers;
@@ -79,6 +81,7 @@ public final class McpFabric {
 		// the bus through GameEvents.
 		InfoHandlers.register(router);
 		WorldHandlers.register(router);
+		EditJobs.register(router);
 		EntityHandlers.register(router);
 		PlayerAdminHandlers.register(router);
 		CommandHandlers.register(router);
@@ -118,12 +121,14 @@ public final class McpFabric {
 
 	/** The running server (dedicated or integrated) finished starting. */
 	public static void onServerStarted(MinecraftServer server) {
+		EditJobs.started(server);
 		ServerHolder.set(server);
 		// On a client the context is the world the player is in, set by the client tick.
 		if (!platform.isClient()) supervisor.enterContext("server:" + server.getWorldData().getLevelName());
 	}
 
 	public static void onServerStopping(MinecraftServer server) {
+		EditJobs.stopping(server);
 		// Keep the bridge up across integrated-server restarts on the client; only stop it on a
 		// dedicated server shutdown.
 		if (!platform.isClient()) {
@@ -148,8 +153,14 @@ public final class McpFabric {
 		if (!platform.isClient()) supervisor.enterContext(null);
 	}
 
+	/** Record the final outcome of a job separately from the request that queued it. */
+	public static void auditEdit(JsonObject status, long elapsedMillis) {
+		if (audit != null) audit.editFinished(status, elapsedMillis);
+	}
+
 	/** End of every server tick. */
 	public static void onServerTick(MinecraftServer server) {
+		EditJobs.tick(server);
 		try {
 			eventBus.setTick(server.overworld().getGameTime());
 		} catch (Throwable ignored) {

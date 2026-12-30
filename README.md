@@ -22,6 +22,7 @@
 [Download on Modrinth](https://modrinth.com/mod/mcpfabric) ·
 [Installation](#quick-start) ·
 [Tools](#tools-70) ·
+[Roadmap](docs/ROADMAP.md) ·
 [Security](SECURITY.md) ·
 [Telemetry](docs/TELEMETRY.md) ·
 [Contributing](CONTRIBUTING.md)
@@ -366,7 +367,8 @@ claude --dangerously-load-development-channels server:mcpfabric
 ## Tools (70+)
 
 **info** — `get_status`, `list_capabilities`
-**world (read)** — `get_block`, `get_blocks_region`, `find_blocks`, `get_time_and_weather`, `list_dimensions`, `raycast`
+**world (read)** — `get_block`, `get_blocks_region`, `render_region`, `scan_summary`, `get_heightmap`, `find_blocks`, `get_time_and_weather`, `list_dimensions`, `raycast`
+**region jobs** — `preview_build`, `preview_terrain`, `build_edit_status`, `apply_build`, `cancel_build`, `undo_build`, `fill_batch`, `replace_blocks`, `clone_region`
 **world (write)** — `set_block`, `fill_blocks`, `set_time`, `set_weather`
 **entities** — `query_entities`, `get_entity`, `summon_entity`, `remove_entity`
 **players (admin)** — `list_players`, `get_player`, `teleport_player`, `set_gamemode`, `give_item`, `apply_effect`, `message_player`, `kick_player`
@@ -391,7 +393,7 @@ claude --dangerously-load-development-channels server:mcpfabric
 `goal_add`, `goal_update`, `goal_list`, `plan_craft`, `get_recipes`, `explore_next`,
 jobs `travel_to` / `explore` / `collect_blocks` / `craft_item` with `job_status` / `job_cancel`,
 `open_container` / `container_transfer` / `close_container`, building from a plan:
-`build_plan`, `build_verify`, `build_structure`, `import_schematic` / `export_schematic` (WorldEdit `.schem` files up to 64×64×64, in `~/.mcpfabric/schematics`); `open_dashboard` shows a live
+`build_plan`, `preview_plan`, `build_verify`, `build_structure`, `import_schematic` / `export_schematic` (WorldEdit `.schem` files up to 64×64×64, in `~/.mcpfabric/schematics`); `open_dashboard` shows a live
 panel (position, vitals, job, map, goals, inventory and a STOP button) in hosts that render
 [MCP Apps](https://modelcontextprotocol.io/extensions/apps), such as Claude
 
@@ -404,6 +406,40 @@ Server tools require a running server (integrated on the client or dedicated). C
 Call `get_status` first — it reports which side you are on and which groups are available.
 
 ---
+
+### Inspect a build without a camera
+
+Call `render_region` on an integrated or dedicated server with `enableVision` enabled
+(capability `region_render`). Both corners are inclusive. The region must be loaded and fit
+within 128 blocks per edge and 131,072 positions total. The dimension defaults to the overworld.
+
+```json
+{"from":{"x":0,"y":60,"z":0},"to":{"x":31,"y":90,"z":31},"view":"iso"}
+```
+
+The PNG uses block map colors. Air and blocks with no map color are transparent.
+The default `top` view has north up and shades steps facing away from the northwest. `front` looks north, `side` looks west and `iso` looks
+down from the southeast. For actual textures or entities use the client `screenshot` tool.
+
+Use `hillshade` for a grayscale relief map. With the same bounds, `scan_summary` counts all
+block types (including air), and `get_heightmap` returns absolute Y values or `null` where no
+surface was found. Rows increase in Z, columns in X. Set `includeFluids: false` to skip liquid
+blocks while keeping waterlogged solids. Both reads require `region_read` (server and `enableVision`).
+
+### Preview, apply and undo
+
+Start with `preview_build` or `preview_plan`, poll `build_edit_status` until the job is ready
+and pass its `jobId` as `previewId` to `render_region`. Only `apply_build` commits the preview.
+Direct `fill_batch`, `replace_blocks` and `clone_region` calls schedule writes immediately.
+Use `cancel_build` to stop work and `undo_build` to restore successful writes that still match.
+See [Region jobs](docs/REGIONS.md) for examples, limits and conflict handling.
+
+### Terrain
+
+Use [`preview_terrain`](docs/TERRAIN.md) with an imported height map, the existing surface or a
+mountain, island or river preset. Smooth slopes, simulate thermal and hydraulic erosion, add
+material layers and reserve columns. Check the result using `previewId` in `get_heightmap`,
+`scan_summary` or `render_region` before calling `apply_build`.
 
 ## Benchmark
 

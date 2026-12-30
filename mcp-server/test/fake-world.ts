@@ -106,6 +106,8 @@ export class FakeWorld implements Bridge {
   private handle(method: string, a: Record<string, any>): unknown {
     const p = this.player;
     switch (method) {
+      case "world.previewBuild":
+        return { jobId: "preview", state: "planning" };
       case "session.info":
         return { worldId: this.worldId, kind: "singleplayer", name: "test" };
       case "player.getState":

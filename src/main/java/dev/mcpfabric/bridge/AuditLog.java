@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -31,6 +32,8 @@ public final class AuditLog {
 	/** Methods with a lasting effect. A new method is not logged until it is added here. */
 	static final Set<String> AUDITED = Set.of(
 			"command.run", "chat.send",
+			"world.fillBatch", "world.replaceBlocks", "world.cloneRegion", "world.applyBuild",
+			"world.undoBuild", "world.cancelBuild", "world.editResult",
 			"world.setBlock", "world.fill", "world.setTime", "world.setWeather",
 			"entities.summon", "entities.remove",
 			"players.applyEffect", "players.give", "players.kick", "players.message", "players.setGameMode", "players.teleport",
@@ -57,6 +60,17 @@ public final class AuditLog {
 
 	public static boolean audited(String method) {
 		return AUDITED.contains(method);
+	}
+
+	/** The queued call reports acceptance. This record reports what actually changed, without block data. */
+	public void editFinished(JsonObject status, long elapsedMillis) {
+		JsonObject fields = new JsonObject();
+		for (String key : List.of("jobId", "kind", "state", "written", "restored", "conflicts")) {
+			fields.add(key, status.get(key));
+		}
+		JsonObject outcome = new JsonObject();
+		outcome.addProperty("ok", "done".equals(status.get("state").getAsString()));
+		record("world.editResult", fields, outcome, elapsedMillis);
 	}
 
 	/** Records a finished call if its method is audited. Never throws. */

@@ -138,6 +138,12 @@ the build must look like, so those become checkable.
   one. `rotate` turns the plan with its properties (facing, axis, rotation, side flags, rail shapes).
   The answer lists materials against the inventory and warnings: a door that opens into a wall, a
   torch hanging on nothing, a stair or log without facing or axis.
+- `preview_plan` converts a saved or imported plan into ordered runs for a [region job](REGIONS.md).
+  It preserves rotation, skips spaces and maps dots to air. Use `build_edit_status` to inspect
+  the returned job, then `render_region` with the job ID as `previewId` in the same dimension.
+  `apply_build` places exact states directly with no inventory cost and needs world-write access.
+  Use the default `build_structure` path for normal player placement. Region jobs use
+  `cancel_build` and `undo_build`, separately from `job_cancel` for player jobs.
 - `build_verify` compares the plan with the world. Only the properties the plan names are checked
   (stair shapes and fence connections follow the neighbours). It reports missing blocks, wrong
   blocks, wrong states (`facing=east (want north)`), obstructed empty cells, and for every spot

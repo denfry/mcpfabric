@@ -2,8 +2,21 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Probe } from "../src/agent/build.js";
-import { compilePlan, itemFor, keyOf, lint, materials, parseState, turnProps, walk } from "../src/agent/build.js";
+import { compilePlan, itemFor, keyOf, lint, materials, parseState, previewFills, turnProps, walk } from "../src/agent/build.js";
 import type { Pos } from "../src/agent/format.js";
+
+test("preview merges contiguous runs, skips wildcards and clears explicit air after rotation", () => {
+  const plan = compilePlan({
+    name: "wall", origin: { x: 4, y: 70, z: -3 }, rotate: 180,
+    layers: [["AA .A"]], palette: { A: "oak_stairs[facing=north]" },
+  });
+  const fills = previewFills(plan);
+  assert.equal(fills.length, 3);
+  assert.equal(fills[0]!.blockId, "minecraft:oak_stairs[facing=south]");
+  assert.equal(fills[1]!.blockId, "minecraft:air");
+  assert.deepEqual(fills[2]!.from, { x: 7, y: 70, z: -3 });
+  assert.deepEqual(fills[2]!.to, { x: 8, y: 70, z: -3 });
+});
 
 test("block states parse into id and properties", () => {
   assert.deepEqual(parseState("oak_stairs[facing=north, half=top]"), { id: "minecraft:oak_stairs", props: { facing: "north", half: "top" } });

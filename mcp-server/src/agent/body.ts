@@ -238,6 +238,11 @@ export class Body {
     return this.bridge.call("interact.placeAt", { x: target.x, y: target.y, z: target.z, state });
   }
 
+  /** Prepare a server-side preview without changing the world. */
+  previewBuild(operations: { type: "fill"; from: Pos; to: Pos; blockId: string }[], dimension: string): Promise<{ jobId: string; state: string }> {
+    return this.bridge.call("world.previewBuild", { operations, dimension });
+  }
+
   /** Server-side block write (needs enableWorldWrite); answers with the block read back. */
   setBlock(p: Pos, blockId: string, dimension?: string): Promise<{ success: boolean; state?: string; output?: string[] }> {
     return this.bridge.call("world.setBlock", { x: p.x, y: p.y, z: p.z, blockId, ...(dimension ? { dimension } : {}) });

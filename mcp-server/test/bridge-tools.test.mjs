@@ -30,11 +30,23 @@ const BRIDGE_TOOLS = {
   // world (read)
   get_block: { method: "world.getBlock", args: { ...pos }, invalid: { x: 10, y: 64 } },
   get_blocks_region: { method: "world.getBlocks", args: { from: pos, to: corner, includeAir: true, includeState: true }, invalid: { from: pos, to: corner, maxBlocks: 0 } },
+  render_region: { method: "world.renderRegion", args: { from: pos, to: corner, view: "iso" }, image: true, invalid: { from: pos, to: corner, view: "unknown" } },
+  scan_summary: { method: "world.scanSummary", args: { from: pos, to: corner }, invalid: { from: pos, to: corner, maxKinds: 513 } },
+  get_heightmap: { method: "world.getHeightmap", args: { from: pos, to: corner, previewId: uuid, includeFluids: false }, invalid: { from: pos, to: corner, includeFluids: 1 } },
   find_blocks: { method: "world.findBlocks", args: { center: pos, radius: 16, blockIds: ["minecraft:diamond_ore"] }, invalid: { center: pos, radius: 16, blockIds: [] } },
   get_time_and_weather: { method: "world.getTimeAndWeather", args: { dimension: "minecraft:the_nether" }, invalid: { dimension: 7 } },
   list_dimensions: { method: "world.getDimensions", args: {} },
   raycast: { method: "world.raycast", args: { origin: pos, yaw: 90, pitch: 10 }, invalid: { origin: pos, maxDistance: 300 } },
   // world (write)
+  preview_terrain: { method: "world.previewTerrain", args: { from: pos, to: corner, preset: "island", seed: -22, thermal: 10, droplets: 110, layers: [{ blockId: "grass_block" }] }, invalid: { from: pos, to: corner, droplets: 50001 } },
+  preview_build: { method: "world.previewBuild", args: { operations: [{ type: "fill", from: pos, to: corner, blockId: "oak_log[axis=z]" }] }, invalid: { operations: [] } },
+  build_edit_status: { method: "world.buildStatus", args: { jobId: uuid }, invalid: { jobId: "x" } },
+  apply_build: { method: "world.applyBuild", args: { jobId: uuid }, invalid: {} },
+  fill_batch: { method: "world.fillBatch", args: { fills: [{ from: pos, to: corner, blockId: "stone", keep: true }] }, invalid: { fills: [{ from: pos, to: corner, blockId: "stone{}" }] } },
+  replace_blocks: { method: "world.replaceBlocks", args: { from: pos, to: corner, match: "grass_block", blockId: "dirt" }, invalid: { from: pos, to: corner, match: "#logs", blockId: "stone" } },
+  clone_region: { method: "world.cloneRegion", args: { from: pos, to: corner, destination: corner, masked: true }, invalid: { from: pos, to: corner } },
+  cancel_build: { method: "world.cancelBuild", args: { jobId: uuid }, invalid: {} },
+  undo_build: { method: "world.undoBuild", args: { jobId: uuid }, invalid: { jobId: 1 } },
   set_block: { method: "world.setBlock", args: { ...pos, blockId: "minecraft:oak_stairs[facing=east]" }, invalid: { ...pos } },
   fill_blocks: { method: "world.fill", args: { from: pos, to: corner, blockId: "minecraft:glass" }, invalid: { from: pos, blockId: "minecraft:glass" } },
   set_time: { method: "world.setTime", args: { time: 6000 }, invalid: { time: 24001 } },
@@ -176,7 +188,7 @@ before(async () => {
       failNext = undefined;
       return reply({ ok: false, error });
     }
-    if (method === "vision.screenshot") return reply({ ok: true, result: { format: "png", base64: PNG, width: 2, height: 1 } });
+    if (method === "vision.screenshot" || method === "world.renderRegion") return reply({ ok: true, result: { format: "png", base64: PNG, width: 2, height: 1 } });
     return reply({ ok: true, result: { echoed: method } });
   });
   await new Promise((resolve) => bridge.listen(0, "127.0.0.1", resolve));
@@ -233,7 +245,7 @@ test("every bridge tool forwards its parsed arguments to its method", async () =
     if (entry.image) {
       assert.deepEqual(result.content, [
         { type: "image", data: PNG, mimeType: "image/png" },
-        { type: "text", text: "Screenshot 2x1 (image/png)" },
+        { type: "text", text: name === "render_region" ? "Region (iso) 2x1 (image/png)" : "Screenshot 2x1 (image/png)" },
       ]);
     } else if (toolNamed(name).untrusted) {
       // Results that can carry text from other players or the world come back marked as data.

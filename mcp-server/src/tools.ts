@@ -74,12 +74,34 @@ const vec3 = () => ({
   z: z.number().describe("Z coordinate (north/south)."),
 });
 
+const regionCorner = z.object({
+  x: z.number().int().min(-30000000).max(29999999),
+  y: z.number().int().min(-2048).max(2047),
+  z: z.number().int().min(-30000000).max(29999999),
+});
+
 const dimensionOpt = {
   dimension: z
     .string()
     .optional()
     .describe('Dimension id, e.g. "minecraft:overworld", "minecraft:the_nether". Defaults to the current/overworld dimension.'),
 };
+
+const region = { from: regionCorner, to: regionCorner, ...dimensionOpt };
+
+const previewId = z.uuid().optional().describe("Overlay a ready build or terrain preview in the same dimension.");
+const blockName = z.string().min(1).max(256).regex(/^(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+$/);
+const blockState = z.string().min(1).max(256).regex(/^(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+(?:\[[a-z0-9_=,.-]+\])?$/);
+const corners = { from: regionCorner, to: regionCorner };
+const fill = { ...corners, blockId: blockState, keep: z.boolean().optional().describe("Only fill air.") };
+const replace = { ...corners, match: blockName, blockId: blockState };
+const clone = { ...corners, destination: regionCorner, masked: z.boolean().optional().describe("Skip source air.") };
+const operation = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("fill"), ...fill }),
+  z.strictObject({ type: z.literal("replace"), ...replace }),
+  z.strictObject({ type: z.literal("clone"), ...clone }),
+]);
+const editId = { jobId: z.uuid().describe("Region job ID returned by a preview or edit on this server.") };
 
 const playerRef = {
   player: z
@@ -137,6 +159,38 @@ export const TOOLS: ToolDef[] = [
     annotations: READ,
   },
   {
+    name: "render_region",
+    method: "world.renderRegion",
+    title: "Render a region",
+    description:
+      "Render loaded blocks as a PNG using map colors on the server (requires enableVision). Inclusive corners, at most 128 blocks per edge and 131072 total. Top faces north up, front looks north, side looks west, iso looks from the southeast. Use hillshade for relief. Air and blocks without map color are transparent.",
+    inputSchema: {
+      ...region,
+      view: z.enum(["top", "front", "side", "iso", "hillshade"]).default("top"),
+      previewId,
+    },
+    kind: "image",
+    annotations: READ,
+  },
+  {
+    name: "scan_summary",
+    method: "world.scanSummary",
+    title: "Count blocks in a region",
+    description:
+      "Count block types, air and fluid-bearing cells in an inclusive loaded region. Most common types first. At most 128 blocks per edge and 131072 total. Requires enableVision.",
+    inputSchema: { ...region, previewId, maxKinds: z.number().int().min(1).max(512).default(64) },
+    annotations: READ,
+  },
+  {
+    name: "get_heightmap",
+    method: "world.getHeightmap",
+    title: "Read surface heights",
+    description:
+      "Return the highest non-air Y within the inclusive box, null for empty columns. Rows run north to south, columns west to east. Set includeFluids=false to look through water and lava. Loaded chunks only, 128 per edge and 131072 total. Requires enableVision.",
+    inputSchema: { ...region, previewId, includeFluids: z.boolean().default(true) },
+    annotations: READ,
+  },
+  {
     name: "find_blocks",
     method: "world.findBlocks",
     title: "Find nearby blocks by id",
@@ -189,6 +243,105 @@ export const TOOLS: ToolDef[] = [
   },
 
   // ===== world (write) =======================================================================
+  {
+    name: "preview_terrain",
+    method: "world.previewTerrain",
+    title: "Preview terrain",
+    description:
+      "Preview terrain in a loaded box, up to 128 per edge, 131072 cells and 32768 changes. Supply absolute heights or generate relief, then smooth and erode. Poll build_edit_status and pass the ready jobId as previewId to get_heightmap or render_region. Only apply_build writes.",
+    inputSchema: {
+      ...region,
+      preset: z.enum(["existing", "heightmap", "mountain", "island", "river"]).optional()
+        .describe("Defaults to heightmap when heights are supplied, otherwise existing."),
+      heights: z.array(z.array(z.int().min(-2048).max(2047).nullable()).min(1).max(128)).min(1).max(128).optional()
+        .describe("One absolute surface Y per X in each Z row, as in get_heightmap. A null protects that column."),
+      baseY: z.int().min(-2048).max(2047).optional().describe("Absolute baseline for mountain, island or river."),
+      amplitude: z.int().min(1).max(128).optional(),
+      waterLevel: z.int().min(-2048).max(2047).optional().describe("Fill above terrain through this absolute Y and remove higher liquids."),
+      seed: z.int32().optional().describe("Reproducible generator and rain seed. Default 0."),
+      smooth: z.int().min(0).max(32).optional().describe("Smoothing passes."),
+      thermal: z.int().min(0).max(64).optional().describe("Thermal erosion passes."),
+      droplets: z.int().min(0).max(50000).optional().describe("Number of hydraulic erosion droplets."),
+      layers: z.array(z.strictObject({ blockId: blockState, thickness: z.int().min(1).max(128).optional() })).max(16).optional()
+        .describe("Surface first. Thickness defaults to 1. Deeper new fill repeats the last layer."),
+      protect: z.array(z.strictObject(corners)).max(32).optional().describe("Reserve entire X/Z footprints of these boxes."),
+      apron: z.int().min(0).max(16).optional().describe("Ease height changes around protected columns over this many blocks."),
+      protectStructures: z.boolean().optional().describe("Skip columns with non-terrain blocks by default. Block entities are always protected."),
+    },
+    annotations: READ,
+  },
+  {
+    name: "preview_build",
+    method: "world.previewBuild",
+    title: "Preview block edits",
+    description:
+      "Plan up to 2048 ordered fills, filtered replacements and copies, at most 32768 cells total. No writes. Poll build_edit_status for ready, counts and conflicts. Render with render_region(previewId), then apply_build(jobId) or cancel_build. Requires enableVision.",
+    inputSchema: { operations: z.array(operation).min(1).max(2048), ...dimensionOpt },
+    annotations: READ,
+  },
+  {
+    name: "build_edit_status",
+    method: "world.buildStatus",
+    title: "Inspect a region job",
+    description:
+      "Get planning, simulating, ready, validating, writing, undoing, done, cancelled, conflict or failed, with counts and samples. The ID is valid on this server for up to 10 minutes after completion. Check written and canUndo even on failure.",
+    inputSchema: editId,
+    annotations: READ,
+  },
+  {
+    name: "apply_build",
+    method: "world.applyBuild",
+    title: "Apply a ready region preview",
+    description:
+      "Recheck all sampled blocks, then apply this preview in bounded batches. Requires enableVision and enableWorldWrite. Poll build_edit_status. Changes during writes may leave a partial result that undo_build can restore.",
+    inputSchema: editId,
+    annotations: WRITE,
+  },
+  {
+    name: "fill_batch",
+    method: "world.fillBatch",
+    title: "Fill multiple boxes",
+    description:
+      "Queue up to 2048 ordered inclusive box fills, 32768 cells total. keep fills only air. Loaded chunks and simple block states only. Use preview_build to inspect first. Poll build_edit_status for completion and undo information.",
+    inputSchema: { fills: z.array(z.strictObject(fill)).min(1).max(2048), ...dimensionOpt },
+    annotations: WRITE,
+  },
+  {
+    name: "replace_blocks",
+    method: "world.replaceBlocks",
+    title: "Replace matching blocks",
+    description:
+      "Queue a filtered replacement in at most 32768 loaded cells. match is an exact block id regardless of properties. blockId can include properties. Poll build_edit_status for completion.",
+    inputSchema: { ...replace, ...dimensionOpt },
+    annotations: WRITE,
+  },
+  {
+    name: "clone_region",
+    method: "world.cloneRegion",
+    title: "Copy a loaded region",
+    description:
+      "Queue a copy of up to 32768 cells within one dimension. destination is the minimum corner. Overlap is supported. Set masked to skip air. Block entities are refused. Poll build_edit_status for completion.",
+    inputSchema: { ...clone, ...dimensionOpt },
+    annotations: WRITE,
+  },
+  {
+    name: "cancel_build",
+    method: "world.cancelBuild",
+    title: "Stop a region job",
+    description:
+      "Stop a pending region edit or simulation or discard a ready preview. Returns partial progress. Already written cells remain until undo_build. This is separate from job_cancel for player jobs.",
+    inputSchema: editId,
+    annotations: ACT,
+  },
+  {
+    name: "undo_build",
+    method: "world.undoBuild",
+    title: "Undo a region edit",
+    description:
+      "Queue restoration of blocks written by this job, including partial edits. Skip later changes. Poll build_edit_status for restored and conflicts. Only the last eight completed write jobs on the server are retained, for up to 10 minutes.",
+    inputSchema: editId,
+    annotations: WRITE,
+  },
   {
     name: "set_block",
     method: "world.setBlock",

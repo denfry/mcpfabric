@@ -19,6 +19,11 @@ class ApprovalsTest {
 		assertEquals("command", Approvals.groupOf("chat.send", json("{\"message\":\"/op Steve\"}")));
 		assertNull(Approvals.groupOf("chat.send", json("{\"message\":\"hello\"}")));
 		assertEquals("world_write", Approvals.groupOf("world.fill", json("{}")));
+		for (String method : new String[]{"fillBatch", "replaceBlocks", "cloneRegion", "applyBuild", "undoBuild"}) {
+			assertEquals("world_write", Approvals.groupOf("world." + method, json("{}")));
+		}
+		assertNull(Approvals.groupOf("world.previewBuild", json("{}")));
+		assertNull(Approvals.groupOf("world.cancelBuild", json("{}")));
 		assertEquals("players_admin", Approvals.groupOf("players.kick", json("{}")));
 		assertNull(Approvals.groupOf("control.look", json("{}")));
 		assertEquals("command", Approvals.groupOf("dev.tick", json("{\"action\":\"freeze\"}")));
