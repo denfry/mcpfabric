@@ -77,6 +77,26 @@ test("region write tools need full access, validation and audit", () => {
   }
 });
 
+test("structured server administration has explicit read and write permissions", () => {
+  const root = join(repoRoot, "src/main/java/dev/mcpfabric");
+  const audit = readFileSync(join(root, "bridge/AuditLog.java"), "utf8");
+  const approvals = readFileSync(join(root, "handlers/support/Approvals.java"), "utf8");
+  const handlers = readFileSync(join(root, "handlers/AdminHandlers.java"), "utf8");
+  const changes = ["edit_scoreboard", "edit_bossbar", "set_datapack", "grant_loot", "fill_biome", "set_mob_nbt"];
+  const world = ["grant_loot", "fill_biome", "set_mob_nbt"];
+  const admin = TOOLS.filter((t) => t.method.startsWith("admin."));
+  assert.equal(admin.length, 14);
+  for (const { name, method, annotations } of admin) {
+    const write = changes.includes(name);
+    const group = world.includes(name) ? "WORLD" : write ? "ADMIN" : "READ";
+    assert.ok(handlers.includes(`"${method}", ctx -> call(ctx, Access.${group},`), method);
+    assert.equal(annotations.readOnlyHint, !write, method);
+    assert.equal(annotations.destructiveHint, write, method);
+    assert.equal(audit.includes(`"${method}"`), write, method);
+    assert.equal(approvals.includes(`Map.entry("${method}", "command")`), write, method);
+  }
+});
+
 test("every tool states all four MCP hints, consistently", () => {
   const hints = ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"];
   for (const tool of [...TOOLS, ...AGENT_TOOLS, ...SCRIPT_TOOLS]) {

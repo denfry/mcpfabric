@@ -30,6 +30,9 @@ public final class Approvals {
 	public static final Set<String> GROUPS = Set.of("command", "world_write", "players_admin");
 	private static final Map<String, String> GROUP_OF = Map.ofEntries(
 			Map.entry("command.run", "command"),
+			Map.entry("admin.editScoreboard", "command"), Map.entry("admin.editBossbar", "command"),
+			Map.entry("admin.setDatapack", "command"), Map.entry("admin.grantLoot", "command"),
+			Map.entry("admin.fillBiome", "command"), Map.entry("admin.setMobNbt", "command"),
 			Map.entry("world.fillBatch", "world_write"), Map.entry("world.replaceBlocks", "world_write"),
 			Map.entry("world.cloneRegion", "world_write"), Map.entry("world.applyBuild", "world_write"),
 			Map.entry("world.undoBuild", "world_write"),
@@ -69,10 +72,20 @@ public final class Approvals {
 		return GROUP_OF.get(method);
 	}
 
+	/** A single prompt covers the action when any of its applicable approval groups is configured. */
+	static String requiredGroup(String method, JsonObject params, List<String> groups) {
+		String primary = groupOf(method, params);
+		if (primary != null && groups.contains(primary)) return primary;
+		if (groups.contains("world_write") && ("admin.fillBiome".equals(method)
+				|| "admin.setMobNbt".equals(method) || "admin.grantLoot".equals(method))) return "world_write";
+		if (groups.contains("players_admin") && "admin.grantLoot".equals(method)) return "players_admin";
+		return null;
+	}
+
 	/** Blocks until the player answers when the call's group needs approval; throws when it is refused. */
 	public static void require(String method, JsonObject params) throws RpcException {
-		String group = groupOf(method, params);
-		if (group == null || !McpFabric.config().requireApproval.contains(group)) return;
+		String group = requiredGroup(method, params, McpFabric.config().requireApproval);
+		if (group == null) return;
 		Consumer<Pending> show = prompt;
 		if (show == null) {
 			throw RpcException.unavailable("'" + group + "' needs the player's approval (requireApproval), and only a game client can give it.");

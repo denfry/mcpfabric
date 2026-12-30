@@ -103,6 +103,16 @@ const operation = z.discriminatedUnion("type", [
 ]);
 const editId = { jobId: z.uuid().describe("Region job ID returned by a preview or edit on this server.") };
 
+const adminPage = {
+  prefix: z.string().max(192).optional().describe("Filter by the start of a machine ID."),
+  offset: z.int32().nonnegative().optional().describe("Use nextOffset from the previous page."),
+  limit: z.int().min(1).max(256).optional().describe("Maximum rows per page, default 64."),
+};
+const resourceId = z.string().max(192).regex(/^[a-z0-9_.-]+:[a-z0-9_./-]+$/);
+const objective = z.string().regex(/^[a-zA-Z0-9_.+-]{1,16}$/);
+const scoreHolder = z.string().regex(/^#[a-zA-Z0-9_.+-]{1,39}$/).describe("Synthetic scoreboard entry, e.g. #round.");
+const mobId = z.uuid().describe("UUID of a loaded living mob from query_entities.");
+
 const playerRef = {
   player: z
     .string()
@@ -510,6 +520,134 @@ export const TOOLS: ToolDef[] = [
     description: "Kick a player from the server. Requires a dedicated server.",
     inputSchema: { ...playerRef, reason: z.string().optional() },
     annotations: { ...OVERWRITE, openWorldHint: true },
+  },
+
+  // ===== structured administration ===========================================================
+  {
+    name: "list_scoreboards",
+    method: "admin.listScoreboards",
+    title: "List objectives",
+    description: "List scoreboard objective IDs, dummy and read-only flags. Omits player entries and display text. Requires enableVision.",
+    inputSchema: adminPage,
+    annotations: READ,
+  },
+  {
+    name: "get_score",
+    method: "admin.getScore",
+    title: "Read a synthetic score",
+    description: "Read one explicitly named #holder in a scoreboard objective. Returns present=false for an unset score. Requires enableVision.",
+    inputSchema: { objective, holder: scoreHolder },
+    annotations: READ,
+  },
+  {
+    name: "edit_scoreboard",
+    method: "admin.editScoreboard",
+    title: "Edit a dummy objective",
+    description: "Create or remove a dummy scoreboard objective, or set, add to or reset a #holder score. Remove deletes the whole objective. Set and add need a signed integer value. Requires admin_write.",
+    inputSchema: {
+      objective,
+      action: z.enum(["create", "remove", "set", "add", "reset"]),
+      holder: scoreHolder.optional(),
+      value: z.int32().optional(),
+    },
+    annotations: WRITE,
+  },
+  {
+    name: "list_bossbars",
+    method: "admin.listBossbars",
+    title: "List custom boss bars",
+    description: "List custom boss bar IDs, progress, color, style, visibility and online viewer counts. Requires enableVision.",
+    inputSchema: adminPage,
+    annotations: READ,
+  },
+  {
+    name: "edit_bossbar",
+    method: "admin.editBossbar",
+    title: "Edit a custom boss bar",
+    description: "Create a boss bar titled with its ID, remove it or set its appearance and progress. Show or hide adds or removes one online player by UUID. Requires admin_write.",
+    inputSchema: {
+      id: resourceId,
+      action: z.enum(["create", "remove", "set", "show", "hide"]),
+      uuid: z.uuid().optional(),
+      value: z.int32().nonnegative().optional(),
+      max: z.int32().positive().optional(),
+      visible: z.boolean().optional(),
+      color: z.enum(["pink", "blue", "red", "green", "yellow", "purple", "white"]).optional(),
+      style: z.enum(["progress", "notched_6", "notched_10", "notched_12", "notched_20"]).optional(),
+    },
+    annotations: { ...WRITE, openWorldHint: true },
+  },
+  {
+    name: "list_datapacks",
+    method: "admin.listDatapacks",
+    title: "List installed data packs",
+    description: "List opaque pack IDs, enabled, required, compatible and editable flags. Optionally match an exact known world pack file name. Requires enableVision.",
+    inputSchema: { ...adminPage, fileName: z.string().regex(/^[a-zA-Z0-9_. -]{1,96}$/).optional() },
+    annotations: READ,
+  },
+  {
+    name: "set_datapack",
+    method: "admin.setDatapack",
+    title: "Enable or disable an installed data pack",
+    description: "Change one compatible, optional world file pack by opaque ID. A reload may run pack functions and affect all players. Confirm the result with list_datapacks. Requires admin_write.",
+    inputSchema: { id: z.string().regex(/^[a-f0-9]{16}$/), enabled: z.boolean() },
+    annotations: { ...WRITE, openWorldHint: true },
+  },
+  {
+    name: "list_loot_tables",
+    method: "admin.listLootTables",
+    title: "List loot tables",
+    description: "List registered loot table IDs. Use a prefix such as minecraft:chests/ to filter. Requires enableVision.",
+    inputSchema: adminPage,
+    annotations: READ,
+  },
+  {
+    name: "grant_loot",
+    method: "admin.grantLoot",
+    title: "Grant loot to one player",
+    description: "Roll a registered table once and give its drops to the online player with this UUID. Repeating rolls again. Requires admin_world.",
+    inputSchema: { uuid: z.uuid(), table: resourceId },
+    annotations: { ...WRITE, openWorldHint: true },
+  },
+  {
+    name: "list_biomes",
+    method: "admin.listBiomes",
+    title: "List registered biomes",
+    description: "List biome IDs in this server's registry. Requires enableVision.",
+    inputSchema: adminPage,
+    annotations: READ,
+  },
+  {
+    name: "get_biome",
+    method: "admin.getBiome",
+    title: "Read a stored biome cell",
+    description: "Read the stored biome and cell bounds in a loaded chunk. Cells are 4x4x4 before 26.4, one block from 26.4. Requires enableVision.",
+    inputSchema: { pos: regionCorner, ...dimensionOpt },
+    annotations: READ,
+  },
+  {
+    name: "fill_biome",
+    method: "admin.fillBiome",
+    title: "Change stored biomes",
+    description: "Change stored biomes immediately. Before 26.4 use whole 4x4x4 cells with minimum coordinates divisible by four. From 26.4 use any inclusive box. Loaded chunks, at most 32768 blocks. No undo. Requires admin_world.",
+    inputSchema: { ...region, biome: resourceId },
+    annotations: OVERWRITE,
+  },
+  {
+    name: "get_mob_nbt",
+    method: "admin.getMobNbt",
+    title: "Read selected mob flags",
+    description: "Read only the NoAI, Silent, Glowing and NoGravity booleans of a living mob. Excludes players and raw NBT. Requires enableVision.",
+    inputSchema: { uuid: mobId },
+    annotations: READ,
+  },
+  {
+    name: "set_mob_nbt",
+    method: "admin.setMobNbt",
+    title: "Set one mob flag",
+    description: "Set one approved boolean on a loaded living mob by UUID. Returns all four supported flags. Requires admin_world.",
+    inputSchema: { uuid: mobId, field: z.enum(["NoAI", "Silent", "Glowing", "NoGravity"]), value: z.boolean() },
+    annotations: OVERWRITE,
   },
 
   // ===== command =============================================================================

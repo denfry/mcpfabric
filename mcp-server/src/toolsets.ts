@@ -14,6 +14,7 @@ const METHOD_GROUPS: Record<string, string> = {
   entities: "entities",
   players: "operator",
   command: "operator",
+  admin: "operator",
   chat: "chat",
   events: "events",
   player: "player",

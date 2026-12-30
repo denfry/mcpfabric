@@ -4,6 +4,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -31,6 +33,21 @@ class ApprovalsTest {
 		assertNull(Approvals.groupOf("dev.tick", json("{}")));
 		assertEquals("command", Approvals.groupOf("dev.tick", json("{\"action\":\"SPRINT\"}")));
 		for (String g : new String[] {"command", "world_write", "players_admin"}) assertTrue(Approvals.GROUPS.contains(g));
+	}
+
+	@Test
+	void everyApplicableAdminApprovalGroupWorksIndependently() {
+		for (String action : List.of("editScoreboard", "editBossbar", "setDatapack", "grantLoot", "fillBiome", "setMobNbt")) {
+			String method = "admin." + action;
+			assertEquals("command", Approvals.requiredGroup(method, null, List.of("command")));
+			assertNull(Approvals.requiredGroup(method, null, List.of()));
+		}
+		for (String action : List.of("grantLoot", "fillBiome", "setMobNbt")) {
+			assertEquals("world_write", Approvals.requiredGroup("admin." + action, null, List.of("world_write")));
+		}
+		assertEquals("players_admin", Approvals.requiredGroup("admin.grantLoot", null, List.of("players_admin")));
+		assertNull(Approvals.requiredGroup("admin.listDatapacks", null, List.copyOf(Approvals.GROUPS)));
+		assertNull(Approvals.requiredGroup("world.previewTerrain", null, List.copyOf(Approvals.GROUPS)));
 	}
 
 	@Test

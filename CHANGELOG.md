@@ -17,6 +17,9 @@ All notable changes to this project are documented here. The format is based on
 - `preview_terrain` imports heights or generates seeded relief with smoothing, thermal and
   hydraulic erosion, layers, water and protected areas. Inspect pending build and terrain
   previews with `get_heightmap` and `scan_summary`.
+- Structured server tools for scoreboard objectives, boss bars, installed data packs, loot
+  tables, biome cells and four boolean mob flags. Check `admin_read`, `admin_write` and
+  `admin_world` in `list_capabilities`.
 
 ## [1.2.0] - 2026-12-25
 
