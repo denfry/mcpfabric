@@ -11,15 +11,15 @@ Minecraft, plus an agent runtime with persistent memory, goals, a world map and 
 npx -y mcpfabric-mcp-server          # or: npm install -g mcpfabric-mcp-server && mcpfabric
 ```
 
-In an MCP client config:
+Install the matching mod version and start Minecraft. The server discovers the local game
+through `~/.mcpfabric/bridge.json` by default. Add this entry to your MCP client configuration.
 
 ```json
 {
   "mcpServers": {
     "mcpfabric": {
       "command": "npx",
-      "args": ["-y", "mcpfabric-mcp-server"],
-      "env": { "MCPFABRIC_TOKEN": "paste-the-token-from-the-mod-config" }
+      "args": ["-y", "mcpfabric-mcp-server"]
     }
   }
 }

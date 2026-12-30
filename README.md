@@ -48,8 +48,10 @@ dedicated servers across Minecraft 1.21.1–1.21.11 and 26.1–26.4.1, on Fabric
 3. Launch Minecraft. While it runs, the mod writes its address and token to
    `~/.mcpfabric/bridge.json` (readable only by you), and the MCP server connects through it: no token
    to copy.
-4. Build the MCP server with `cd mcp-server && npm ci && npm run build`.
-5. Add it to your MCP client using the [ready-to-copy examples](#3-connect-to-claude).
+4. Install Node.js 22.16 or newer. Use the same release of the mod and the MCP server.
+5. [Configure your MCP client](#3-connect-to-claude) to run `npx -y mcpfabric-mcp-server` or open
+   the `.mcpb` extension from the [Fabric release](https://github.com/denfry/mcpfabric/releases)
+   in Claude Desktop. The extension works with either loader.
 
 > [!CAUTION]
 > MCP Fabric can grant an AI operator-level control. Keep the bridge on `127.0.0.1`, keep
@@ -91,11 +93,12 @@ A single source tree targets many Minecraft versions using
 | 26.x     | 26.1.2 (installs on 26.1–26.1.2), 26.2, 26.3, 26.4, 26.4.1       | 25   |
 
 16 Fabric jars are produced, each named `mcpfabric-<modVersion>+<mcVersion>.jar` (e.g.
-`mcpfabric-0.3.0+1.21.8.jar`). The 26.1.2 jar declares compatibility with the whole 26.1 line.
+`mcpfabric-1.5.0+26.4.1.jar`). The 26.1.2 jar declares compatibility with the whole 26.1 line.
 They require **Fabric Loader ≥ 0.19.5** (26.4 and 26.4.1 require **≥ 0.20.1**) and the matching **Fabric API** build.
 
-15 NeoForge jars cover the same versions except 1.21.2 (NeoForge only shipped two abandoned betas
-for it), each named `mcpfabric-neoforge-<modVersion>+<mcVersion>.jar`:
+15 NeoForge jars cover the versions listed below. For the 26.1 series, NeoForge requires exactly
+Minecraft 26.1.2. Minecraft 1.21.2 is available on Fabric only. NeoForge files are named
+`mcpfabric-neoforge-<modVersion>+<mcVersion>.jar`.
 
 | Minecraft | Minimum NeoForge |
 |-----------|------------------|
