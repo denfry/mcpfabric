@@ -6,20 +6,73 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-30
+
+MCP Fabric 1.5.0 adds **27 tools** for building, terrain and server administration.
+You can inspect a build from a dedicated server, preview an edit in the actual landscape,
+then apply it and undo the blocks that still match. This release combines the building,
+terrain and administration milestones since 1.2.0.
+
 ### Added
-- `render_region` (`world.renderRegion`) renders loaded blocks as a PNG in five views on
-  Fabric and NeoForge servers. Requires `enableVision` and reports the `region_render` capability.
-- `scan_summary` and `get_heightmap` count loaded blocks and report surface elevations.
-  `render_region` can show shaded relief with `view: "hillshade"`.
-- Preview and render edits with `preview_build`, `preview_plan` and `render_region(previewId)`.
-  Use `apply_build`, `fill_batch`, `replace_blocks` or `clone_region` to schedule bounded writes.
-  `build_edit_status`, `cancel_build` and `undo_build` report or recover partial work.
-- `preview_terrain` imports heights or generates seeded relief with smoothing, thermal and
-  hydraulic erosion, layers, water and protected areas. Inspect pending build and terrain
-  previews with `get_heightmap` and `scan_summary`.
-- Structured server tools for scoreboard objectives, boss bars, installed data packs, loot
-  tables, biome cells and four boolean mob flags. Check `admin_read`, `admin_write` and
-  `admin_world` in `list_capabilities`.
+
+#### Inspect a region without a camera
+
+- `render_region` returns a PNG of loaded blocks in top, front, side, isometric or
+  shaded-relief view. It uses Minecraft map colors and works without a graphical client.
+- `scan_summary` counts materials, air and fluid-bearing blocks. `get_heightmap` exports
+  absolute heights, with an option to look through liquids. All three tools accept a
+  `previewId` so you can compare a proposed edit with the current world.
+
+#### Preview, apply and undo builds
+
+- Use `preview_build` to combine fills, replacements and copies. Use `preview_plan` for
+  a saved plan or imported WorldEdit schematic. Neither preview writes blocks.
+- Poll `build_edit_status` until the job is ready. Inspect the affected block count,
+  sample changes and conflicts. Pass the job ID to `apply_build` or `cancel_build`.
+- `fill_batch`, `replace_blocks` and `clone_region` queue edits directly. Overlapping copies
+  preserve their source. A changed snapshot stops the job before the first write.
+- `undo_build` reverses successful writes, including a partially cancelled job.
+  Blocks changed later by a player or the game are skipped and reported.
+
+#### Shape terrain
+
+- `preview_terrain` accepts a height map, the existing surface or a seeded mountain,
+  island or river. Add smoothing, thermal erosion, simulated rainfall, material layers
+  and a water level. Reserve building footprints and soften transitions at their edges.
+- Simulation runs on a snapshot off the game thread. Inspect, apply, cancel and undo
+  terrain through the same tools as builds. Columns with block entities stay protected.
+
+#### Administer a server
+
+- `list_scoreboards`, `get_score` and `edit_scoreboard` manage dummy objectives and
+  synthetic scores. `list_bossbars` and `edit_bossbar` manage custom bars and their viewers.
+- `list_datapacks` and `set_datapack` inspect installed packs and toggle compatible,
+  optional world packs by opaque ID. `list_loot_tables` and `grant_loot` let you select
+  a registered table and roll it for one online player.
+- `list_biomes`, `get_biome` and `fill_biome` use the game's stored biome cells.
+  Select whole 4 × 4 × 4 cells before Minecraft 26.4 or individual blocks from 26.4.
+- `get_mob_nbt` and `set_mob_nbt` expose four boolean flags on loaded mobs only.
+  The supported fields are `NoAI`, `Silent`, `Glowing` and `NoGravity`.
+
+### Upgrade and limits
+
+- Update both the mod and `mcpfabric-mcp-server` to **1.5.0**. Existing configuration
+  files work unchanged. Check `list_capabilities` after joining the world.
+- New inspection tools require `enableVision`. Applying or undoing a build also needs
+  `enableWorldWrite`. Administrative changes require `enableCommands`, with
+  `enableWorldWrite` also required for loot, biomes and mob flags. Writes require a
+  full token and honor configured approvals and auditing.
+- Regions must already be loaded. A box can span up to 128 blocks per edge and 131,072
+  cells. A build job accepts up to 32,768 destination cells. Terrain can change up to
+  32,768 blocks. Each tick writes at most 128 blocks.
+- Undo history is in memory for up to ten minutes and covers the last eight write jobs.
+  It cannot restore indirect game effects, block entity data or administrative changes.
+  Back up important worlds before editing.
+
+[Region examples](https://github.com/denfry/mcpfabric/blob/v1.5.0/docs/REGIONS.md) ·
+[Terrain guide](https://github.com/denfry/mcpfabric/blob/v1.5.0/docs/TERRAIN.md) ·
+[Admin permissions](https://github.com/denfry/mcpfabric/blob/v1.5.0/docs/ADMIN.md) ·
+[Tool and profile reference](https://github.com/denfry/mcpfabric/blob/v1.5.0/docs/TOOLS.md)
 
 ## [1.2.0] - 2026-12-25
 

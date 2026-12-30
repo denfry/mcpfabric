@@ -1,50 +1,51 @@
 # Roadmap
 
-[1.2.0](../CHANGELOG.md) is the released baseline. The milestones below describe priorities,
-not release dates. Each feature targets Fabric and NeoForge. Patch releases can ship fixes
-independently. Changes to permissions, dependencies or supported versions need separate review.
+## 1.5.0 · Regions, terrain and server administration
 
-## 1.3.0 · Building and inspection
+[1.5.0](../CHANGELOG.md#150---2026-12-30) combines three development milestones in a
+single upgrade from 1.2.0. There are no separate 1.3.0 or 1.4.0 installs.
 
-The first goal is to let a player inspect a build on a dedicated server without connecting
-a graphical client. The next goal is to reduce calls for large edits while keeping them reversible.
-
-| Stage | Work | Acceptance check |
+| Milestone | What you can do | Guide |
 | --- | --- | --- |
-| In development | `render_region` returns a PNG from loaded blocks in top, front, side or isometric view | Check orientation against an asymmetric build, verify the vision lock and reject unloaded chunks. |
-| Next | Summarize a region by block type and export its height map | Compare counts and heights with a known fixture, including air and water. |
-| Planned | Preview a plan and report affected blocks before writing | A preview leaves the world unchanged and reports conflicts. |
-| Planned | Batch fills, filtered replacements and region copies | Validate the entire request before the first write. Bound total work per tick and report partial progress on cancellation. |
-| Planned | Undo a bounded edit | Restore block states without overwriting later changes. Refuse unsupported block entity data before editing. |
+| 1.3 · Building and inspection | Inspect loaded blocks on a server with no camera. Preview, apply, cancel and undo a bounded edit or saved plan. | [Region jobs](REGIONS.md) |
+| 1.4 · Terrain | Import heights or generate seeded relief. Protect building footprints and preview erosion and material changes. | [Terrain](TERRAIN.md) |
+| 1.5 · Administration | Inspect and manage scoreboards, boss bars, data packs, loot, biomes and selected mob flags. | [Server administration](ADMIN.md) |
 
-Keep the existing player-driven build path and schematic support. Direct edits must use the
-world-write lock and respect pause, approval and audit settings. Add relief shading after
-the height map is available.
+The [tool reference](TOOLS.md) is generated from MCP discovery for each profile.
+Run `npm run docs:tools` in `mcp-server/` after changing the catalogue.
+The test suite checks the committed table against the server.
 
-## 1.4.0 · Terrain
+## 1.6.0 · Addon API
 
-Use the preview, edit and undo paths from 1.3.0 for height maps, layered materials and smoothing.
-Then add thermal and hydraulic erosion with a seed, protected areas and cancellation.
-Run simulation on snapshots off the game thread and apply changes in bounded batches.
+The next milestone is a supported way for other mods to register MCP tools.
+The design discussion is open in [#133](https://github.com/denfry/mcpfabric/issues/133).
+The existing `McpFabric.router()` is an internal implementation detail.
 
-A release candidate should reproduce the same preview for a fixed seed, leave protected cells
-unchanged and report any differences between the preview and the live world before applying it.
+- Define a versioned, loader-independent registration API with namespaced IDs, descriptions,
+  input schemas and tool hints. Reject naming conflicts.
+- Discover explicitly enabled addons and update the advertised tools as games come online
+  or disconnect. Keep stdio, Streamable HTTP and multiple game instances working.
+- Have the bridge enforce permissions, token scope, approvals and audit rules independently
+  of addon hints. Verify the behavior when an addon is missing or disabled.
+- Use a Litematica addon as a proposed integration test. Start by reading the missing
+  materials for a schematic and moving its placement. Keep the optional integration
+  separate from the core mod.
 
-## 1.5.0 · Server administration
+## Distribution
 
-Start with structured reads for scoreboards, boss bars, loot tables, datapacks and biomes.
-Review permissions and data exposure before adding mutations or selected NBT fields.
-Document which operations require administrative access and test each with a read-only token.
-
-## Distribution and documentation
-
-Generate the tool reference from the catalogue and show which tools each profile exposes.
-Evaluate CurseForge publishing and a lightweight connection option separately from gameplay
-changes. Keep existing stdio and Streamable HTTP clients working.
+- **Small local setups.** Use the existing stdio transport with
+  `MCPFABRIC_TOOLSETS=world,readonly` and the read token to inspect a server without
+  starting the agent runtime or the script host. Use `build,agent` when you need saved
+  plans. A separate transport would add another connection and authentication path.
+- **CurseForge.** The [upload API](https://support.curseforge.com/support/solutions/articles/9000197321-curseforge-upload-api)
+  can publish the existing loader-specific jars with a project ID, an upload token and
+  matching game version metadata. Keep it separate from the current release process
+  until the project, credentials and duplicate-upload handling are ready.
+  See [Releasing](RELEASING.md).
 
 ## Release checks
 
-- Run MCP type checking, contract tests and Java tests on both loaders.
-- Build every supported node in CI. Exercise new behaviour in both dev clients and test
+- Run MCP type checking and contract tests, then Java tests on both loaders.
+- Build every supported node in CI. Exercise new behavior in both dev clients and test
   server-only features on a dedicated server.
 - Record tested versions, limits and known gaps in the release PR before tagging.
